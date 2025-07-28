@@ -351,6 +351,12 @@ export default function Home() {
 
 function PreviewWatcher({ form }: { form: any }) {
   const values = form.watch();
+  const [currentDate, setCurrentDate] = React.useState("");
+
+  React.useEffect(() => {
+    setCurrentDate(new Date().toLocaleDateString());
+  }, []);
+
 
   return (
     <ScrollArea className="h-[60vh] p-4 bg-muted/30 rounded-lg">
@@ -363,7 +369,7 @@ function PreviewWatcher({ form }: { form: any }) {
         <Separator />
         <div className="grid grid-cols-2 gap-2">
             <p><strong>Paciente:</strong> {values.patient?.name || "..."}</p>
-            <p><strong>Fecha:</strong> {new Date().toLocaleDateString()}</p>
+            <p><strong>Fecha:</strong> {currentDate}</p>
             <p><strong>Edad:</strong> {values.patient?.age || "..."}</p>
             <p><strong>Peso:</strong> {values.patient?.weight ? `${values.patient.weight} kg` : "..."}</p>
             <p><strong>Sexo:</strong> {values.patient?.sex || "..."}</p>
