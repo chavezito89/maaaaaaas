@@ -3,7 +3,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { PlusCircle, Bot, X } from "lucide-react";
+import { PlusCircle, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -31,18 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { medicationInteractionReview } from "@/ai/flows/medication-interaction-review";
 import { useToast } from "@/hooks/use-toast";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 
@@ -72,9 +61,6 @@ type PrescriptionFormValues = z.infer<typeof prescriptionFormSchema>;
 
 export default function Home() {
   const { toast } = useToast();
-  const [isReviewing, setIsReviewing] = React.useState(false);
-  const [reviewResult, setReviewResult] = React.useState<string | null>(null);
-  const [isReviewDialogOpen, setIsReviewDialogOpen] = React.useState(false);
   
   const form = useForm<PrescriptionFormValues>({
     resolver: zodResolver(prescriptionFormSchema),
@@ -113,35 +99,6 @@ export default function Home() {
     // Here you would handle PDF generation and saving
   };
   
-  const handleInteractionReview = async () => {
-    const medications = form.getValues("medications");
-    if (medications.some(med => !med.name)) {
-        toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Por favor, ingrese el nombre de todos los medicamentos antes de revisar.",
-        });
-        return;
-    }
-    const medicationList = medications.map((med) => med.name).join(", ");
-    setIsReviewing(true);
-    setIsReviewDialogOpen(true);
-    try {
-      const result = await medicationInteractionReview({ medicationList });
-      setReviewResult(result.reviewResult);
-    } catch (error) {
-      console.error(error);
-      setReviewResult("Ocurrió un error al revisar las interacciones. Por favor, intente de nuevo.");
-       toast({
-        variant: "destructive",
-        title: "Error de IA",
-        description: "No se pudo completar la revisión de interacciones.",
-      });
-    } finally {
-      setIsReviewing(false);
-    }
-  };
-
 
   return (
     <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
@@ -372,10 +329,6 @@ export default function Home() {
             </Card>
 
             <div className="flex items-center justify-end gap-2">
-               <Button type="button" variant="outline" onClick={handleInteractionReview}>
-                 <Bot className="h-4 w-4 mr-2" />
-                 Revisar Interacciones (IA)
-               </Button>
                <Button type="submit">Generar Receta</Button>
             </div>
           </form>
@@ -391,29 +344,6 @@ export default function Home() {
           </CardContent>
         </Card>
       </div>
-
-       <AlertDialog open={isReviewDialogOpen} onOpenChange={setIsReviewDialogOpen}>
-          <AlertDialogContent>
-              <AlertDialogHeader>
-                  <AlertDialogTitle>Revisión de Interacciones por IA</AlertDialogTitle>
-                  <AlertDialogDescription>
-                      Esta es una revisión automatizada. La decisión final siempre debe ser del profesional de la salud.
-                  </AlertDialogDescription>
-              </AlertDialogHeader>
-              {isReviewing ? (
-                  <div className="flex items-center justify-center p-8">
-                      <Bot className="h-8 w-8 animate-spin" />
-                  </div>
-              ) : (
-                  <ScrollArea className="max-h-[40vh] whitespace-pre-wrap rounded-md border p-4">
-                      {reviewResult}
-                  </ScrollArea>
-              )}
-              <AlertDialogFooter>
-                  <AlertDialogAction onClick={() => setIsReviewDialogOpen(false)}>Cerrar</AlertDialogAction>
-              </AlertDialogFooter>
-          </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
@@ -460,4 +390,3 @@ function PreviewWatcher({ form }: { form: any }) {
     </ScrollArea>
   );
 }
-
