@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { PlusCircle, X } from "lucide-react";
+import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +60,16 @@ const prescriptionFormSchema = z.object({
 });
 
 type PrescriptionFormValues = z.infer<typeof prescriptionFormSchema>;
+
+interface Settings {
+  doctor_name?: string;
+  professional_id?: string;
+  specialty?: string;
+  address?: string;
+  phone?: string;
+  logo_url?: string;
+  signature_url?: string;
+}
 
 export default function Home() {
   const { toast } = useToast();
@@ -399,9 +410,23 @@ export default function Home() {
 function PreviewWatcher({ form }: { form: any }) {
   const values = form.watch();
   const [currentDate, setCurrentDate] = React.useState("");
+  const [settings, setSettings] = React.useState<Settings | null>(null);
 
   React.useEffect(() => {
-    setCurrentDate(new Date().toLocaleDateString());
+    setCurrentDate(new Date().toLocaleDateString('es-MX'));
+    
+    const fetchSettings = async () => {
+      const { data, error } = await supabase
+        .from("settings")
+        .select("*")
+        .eq("id", 1)
+        .single();
+      
+      if (data) {
+        setSettings(data);
+      }
+    };
+    fetchSettings();
   }, []);
 
 
@@ -409,9 +434,13 @@ function PreviewWatcher({ form }: { form: any }) {
     <ScrollArea className="h-[60vh] p-4 bg-muted/30 rounded-lg">
       <div className="space-y-4 text-sm">
         <div className="text-center">
-            <h3 className="font-bold text-lg">Dr. Nombre Completo</h3>
-            <p className="text-xs text-muted-foreground">Cédula Prof. 123456 | Especialidad</p>
-            <p className="text-xs text-muted-foreground">Dirección del Consultorio, Tel: 555-5555</p>
+            {settings?.logo_url && <Image src={settings.logo_url} alt="Logo" width={80} height={80} className="mx-auto mb-2"/>}
+            <h3 className="font-bold text-lg">{settings?.doctor_name || "Dr. Nombre Completo"}</h3>
+            <p className="text-xs text-muted-foreground">
+              {settings?.specialty ? `${settings.specialty} | ` : ''}
+              Céd. Prof. {settings?.professional_id || "123456"}
+            </p>
+            <p className="text-xs text-muted-foreground">{settings?.address || "Dirección del Consultorio"}, Tel: {settings?.phone || "555-5555"}</p>
         </div>
         <Separator />
         <div className="grid grid-cols-2 gap-2">
@@ -435,9 +464,14 @@ function PreviewWatcher({ form }: { form: any }) {
             ))}
         </div>
         <div className="pt-16 text-center">
-            <div className="inline-block border-t-2 w-1/2 mt-4 pt-2">
+            {settings?.signature_url ? (
+              <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="mx-auto"/>
+            ) : (
+               <div className="inline-block border-t-2 w-1/2 mt-4 pt-2">
                 <p>Firma del Médico</p>
-            </div>
+               </div>
+            )}
+            
         </div>
       </div>
     </ScrollArea>
