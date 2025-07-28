@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { ListFilter, Search } from "lucide-react";
+import { format } from 'date-fns';
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,16 +30,48 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 
-const mockPrescriptions = [
-  { id: "RX7281", patient: "Juan Pérez", date: "2023-10-26", medications: 2 },
-  { id: "RX7282", patient: "Ana Gómez", date: "2023-10-25", medications: 1 },
-  { id: "RX7283", patient: "Carlos Sánchez", date: "2023-10-24", medications: 3 },
-  { id: "RX7284", patient: "Laura Torres", date: "2023-10-23", medications: 1 },
-  { id: "RX7285", patient: "Juan Pérez", date: "2023-09-15", medications: 4 },
-];
+interface Prescription {
+  id: number;
+  created_at: string;
+  patient_details: { name: string };
+  prescription_items: { medication_details: any }[];
+}
 
 export default function HistoryPage() {
+  const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const { toast } = useToast();
+
+  const fetchHistory = async () => {
+    setLoading(true);
+    const { data, error } = await supabase
+      .from("prescriptions")
+      .select(`
+        id,
+        created_at,
+        patient_details,
+        prescription_items (
+          medication_details
+        )
+      `)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error("Error fetching history:", error);
+      toast({ title: "Error", description: "No se pudo cargar el historial.", variant: 'destructive' });
+    } else {
+      setPrescriptions(data as any);
+    }
+    setLoading(false);
+  };
+
+  React.useEffect(() => {
+    fetchHistory();
+  }, []);
+
   return (
     <Card>
       <CardHeader>
@@ -55,6 +88,7 @@ export default function HistoryPage() {
               type="search"
               placeholder="Buscar por paciente..."
               className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
+              disabled
             />
           </div>
           <DropdownMenu>
@@ -91,21 +125,31 @@ export default function HistoryPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockPrescriptions.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="font-medium">{p.id}</TableCell>
-                <TableCell>{p.patient}</TableCell>
-                <TableCell className="hidden md:table-cell">
-                  <Badge variant="outline">{p.medications}</Badge>
-                </TableCell>
-                <TableCell>{p.date}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="outline" size="sm">
-                    Ver / Imprimir
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {loading ? (
+                <TableRow>
+                    <TableCell colSpan={5} className="text-center">Cargando...</TableCell>
+                </TableRow>
+            ) : prescriptions.length === 0 ? (
+                 <TableRow>
+                    <TableCell colSpan={5} className="text-center">No se encontraron recetas.</TableCell>
+                </TableRow>
+            ) : (
+                prescriptions.map((p) => (
+                <TableRow key={p.id}>
+                    <TableCell className="font-medium">RX-{p.id}</TableCell>
+                    <TableCell>{p.patient_details.name}</TableCell>
+                    <TableCell className="hidden md:table-cell">
+                    <Badge variant="outline">{p.prescription_items.length}</Badge>
+                    </TableCell>
+                    <TableCell>{format(new Date(p.created_at), 'dd/MM/yyyy')}</TableCell>
+                    <TableCell className="text-right">
+                    <Button variant="outline" size="sm" disabled>
+                        Ver / Imprimir
+                    </Button>
+                    </TableCell>
+                </TableRow>
+                ))
+            )}
           </TableBody>
         </Table>
       </CardContent>

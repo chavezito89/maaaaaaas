@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { supabase } from "@/lib/supabase";
 
 const prescriptionFormSchema = z.object({
   patient: z.object({
@@ -90,13 +91,59 @@ export default function Home() {
     name: "medications",
   });
 
-  const onSubmit = (data: PrescriptionFormValues) => {
-    console.log(data);
-    toast({
-      title: "Receta Generada",
-      description: `La receta para ${data.patient.name} ha sido creada exitosamente.`,
-    });
-    // Here you would handle PDF generation and saving
+  const onSubmit = async (data: PrescriptionFormValues) => {
+    try {
+      // 1. Upsert patient
+      const { data: patientData, error: patientError } = await supabase
+        .from('patients')
+        .upsert({ 
+          name: data.patient.name,
+          age: data.patient.age,
+          weight: data.patient.weight,
+          sex: data.patient.sex,
+         }, { onConflict: 'name' })
+        .select()
+        .single();
+
+      if (patientError) throw patientError;
+
+      // 2. Insert prescription
+      const { data: prescriptionData, error: prescriptionError } = await supabase
+        .from('prescriptions')
+        .insert({
+          patient_id: patientData.id,
+          patient_details: data.patient, // Store a snapshot of patient details
+        })
+        .select()
+        .single();
+      
+      if (prescriptionError) throw prescriptionError;
+
+      // 3. Insert prescription items
+      const prescriptionItems = data.medications.map(med => ({
+        prescription_id: prescriptionData.id,
+        medication_details: med,
+      }));
+
+      const { error: itemsError } = await supabase
+        .from('prescription_items')
+        .insert(prescriptionItems);
+
+      if (itemsError) throw itemsError;
+
+      toast({
+        title: "Receta Guardada",
+        description: `La receta para ${data.patient.name} ha sido guardada exitosamente.`,
+      });
+      form.reset();
+    } catch (error: any) {
+      console.error("Error saving prescription:", error);
+      toast({
+        title: "Error",
+        description: "Hubo un problema al guardar la receta. " + error.message,
+        variant: "destructive",
+      });
+    }
   };
   
 

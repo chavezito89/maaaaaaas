@@ -28,15 +28,58 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/hooks/use-toast";
 
-const mockPatients = [
-  { id: 1, name: "Juan Pérez", age: 35, weight: 75, sex: "Masculino" },
-  { id: 2, name: "Ana Gómez", age: 28, weight: 60, sex: "Femenino" },
-  { id: 3, name: "Carlos Sánchez", age: 45, weight: 82, sex: "Masculino" },
-  { id: 4, name: "Laura Torres", age: 52, weight: 68, sex: "Femenino" },
-];
+interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  weight: number;
+  sex: string;
+}
 
 export default function PatientsPage() {
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { toast } = useToast();
+
+  const fetchPatients = async () => {
+    setLoading(true);
+    const { data, error } = await supabase.from("patients").select("*").order('name');
+    if (error) {
+      console.error("Error fetching patients:", error);
+      toast({ title: "Error", description: "No se pudieron cargar los pacientes.", variant: 'destructive' });
+    } else {
+      setPatients(data as Patient[]);
+    }
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchPatients();
+  }, []);
+  
+  const handleAddPatient = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    const age = Number(formData.get('age'));
+    const weight = Number(formData.get('weight'));
+    const sex = 'Masculino'; // Hardcoded for now, add a select later
+
+    const { error } = await supabase.from('patients').insert({ name, age, weight, sex });
+    if (error) {
+       toast({ title: "Error", description: "No se pudo agregar el paciente. " + error.message, variant: 'destructive' });
+    } else {
+       toast({ title: "Éxito", description: "Paciente agregado correctamente." });
+       fetchPatients(); // Refresh list
+       // Here you would typically close the dialog
+    }
+  };
+
+
   return (
     <Card>
       <CardHeader>
@@ -55,29 +98,31 @@ export default function PatientsPage() {
               </Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Agregar Nuevo Paciente</DialogTitle>
-                <DialogDescription>
-                  Complete el formulario para agregar un nuevo paciente a su librería.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="name" className="text-right">Nombre</Label>
-                  <Input id="name" placeholder="Juan Pérez" className="col-span-3" />
+              <form onSubmit={handleAddPatient}>
+                <DialogHeader>
+                  <DialogTitle>Agregar Nuevo Paciente</DialogTitle>
+                  <DialogDescription>
+                    Complete el formulario para agregar un nuevo paciente a su librería.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="name" className="text-right">Nombre</Label>
+                    <Input id="name" name="name" placeholder="Juan Pérez" className="col-span-3" required/>
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="age" className="text-right">Edad</Label>
+                    <Input id="age" name="age" type="number" placeholder="35" className="col-span-3" required/>
+                  </div>
+                   <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="weight" className="text-right">Peso (kg)</Label>
+                    <Input id="weight" name="weight" type="number" placeholder="75" className="col-span-3" required/>
+                  </div>
                 </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="age" className="text-right">Edad</Label>
-                  <Input id="age" type="number" placeholder="35" className="col-span-3" />
-                </div>
-                 <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="weight" className="text-right">Peso (kg)</Label>
-                  <Input id="weight" type="number" placeholder="75" className="col-span-3" />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="submit">Guardar</Button>
-              </DialogFooter>
+                <DialogFooter>
+                  <Button type="submit">Guardar</Button>
+                </DialogFooter>
+              </form>
             </DialogContent>
           </Dialog>
         </div>
@@ -96,19 +141,29 @@ export default function PatientsPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {mockPatients.map((p) => (
-              <TableRow key={p.id}>
-                <TableCell className="font-medium">{p.name}</TableCell>
-                <TableCell>{p.age}</TableCell>
-                <TableCell>{p.weight} kg</TableCell>
-                <TableCell>{p.sex}</TableCell>
-                <TableCell className="text-right">
-                  <Button variant="outline" size="sm">
-                    Editar
-                  </Button>
-                </TableCell>
+            {loading ? (
+              <TableRow>
+                <TableCell colSpan={5} className="text-center">Cargando...</TableCell>
               </TableRow>
-            ))}
+            ) : patients.length === 0 ? (
+                 <TableRow>
+                    <TableCell colSpan={5} className="text-center">No se encontraron pacientes.</TableCell>
+                </TableRow>
+            ) : (
+              patients.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell className="font-medium">{p.name}</TableCell>
+                  <TableCell>{p.age}</TableCell>
+                  <TableCell>{p.weight} kg</TableCell>
+                  <TableCell>{p.sex}</TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="outline" size="sm" disabled>
+                      Editar
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
           </TableBody>
         </Table>
       </CardContent>
