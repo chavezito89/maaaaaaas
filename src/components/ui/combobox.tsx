@@ -1,10 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Check, ChevronsUpDown } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
 import {
   Command,
   CommandEmpty,
@@ -30,6 +28,11 @@ interface ComboboxProps {
 export function Combobox({ items, onSelect, trigger, searchPlaceholder, notFoundMessage }: ComboboxProps) {
   const [open, setOpen] = React.useState(false)
 
+  const handleSelect = (currentValue: string) => {
+    onSelect(currentValue);
+    setOpen(false);
+  }
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -44,10 +47,9 @@ export function Combobox({ items, onSelect, trigger, searchPlaceholder, notFound
               {items.map((item) => (
                 <CommandItem
                   key={item.value}
-                  value={item.value}
-                  onSelect={(currentValue) => {
-                    onSelect(currentValue === item.value ? "" : currentValue)
-                    setOpen(false)
+                  value={item.label} // Use label for filtering
+                  onSelect={() => {
+                    handleSelect(item.value)
                   }}
                 >
                   {item.label}
