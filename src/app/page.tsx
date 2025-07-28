@@ -3,7 +3,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { PlusCircle, X } from "lucide-react";
+import { PlusCircle, UserSearch, X, Search } from "lucide-react";
 import Image from "next/image";
 
 import { Button } from "@/components/ui/button";
@@ -36,6 +36,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/lib/supabase";
+import { Combobox } from "@/components/ui/combobox";
 
 const prescriptionFormSchema = z.object({
   patient: z.object({
@@ -69,6 +70,21 @@ interface Settings {
   phone?: string;
   logo_url?: string;
   signature_url?: string;
+}
+
+interface Patient {
+  id: number;
+  name: string;
+  age: number;
+  weight: number;
+  sex: string;
+}
+
+interface Medication {
+    id: number;
+    generic_name: string;
+    commercial_name: string;
+    administration_route: string;
 }
 
 export default function Home() {
@@ -157,6 +173,31 @@ export default function Home() {
     }
   };
   
+  const [patients, setPatients] = React.useState<Patient[]>([]);
+  const [medications, setMedications] = React.useState<Medication[]>([]);
+
+  React.useEffect(() => {
+    const fetchLibraries = async () => {
+      const { data: patientsData } = await supabase.from("patients").select("*");
+      if (patientsData) setPatients(patientsData);
+      const { data: medicationsData } = await supabase.from("medications").select("*");
+      if (medicationsData) setMedications(medicationsData);
+    };
+    fetchLibraries();
+  }, []);
+
+  const handlePatientSelect = (patient: Patient) => {
+    form.setValue("patient.name", patient.name);
+    form.setValue("patient.age", patient.age);
+    form.setValue("patient.weight", patient.weight);
+    form.setValue("patient.sex", patient.sex as "Masculino" | "Femenino" | "Otro");
+  };
+
+  const handleMedicationSelect = (medication: Medication, index: number) => {
+    form.setValue(`medications.${index}.name`, medication.generic_name);
+    form.setValue(`medications.${index}.commercialName`, medication.commercial_name);
+    form.setValue(`medications.${index}.route`, medication.administration_route);
+  };
 
   return (
     <div className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8 lg:grid-cols-3 xl:grid-cols-3">
@@ -178,9 +219,21 @@ export default function Home() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Nombre Completo</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Ej. Juan Pérez" {...field} />
-                        </FormControl>
+                          <div className="flex gap-2">
+                            <FormControl>
+                              <Input placeholder="Ej. Juan Pérez" {...field} />
+                            </FormControl>
+                             <Combobox
+                                items={patients.map(p => ({ value: p.id.toString(), label: p.name }))}
+                                onSelect={(value) => {
+                                  const selectedPatient = patients.find(p => p.id.toString() === value);
+                                  if (selectedPatient) handlePatientSelect(selectedPatient);
+                                }}
+                                trigger={<Button variant="outline" size="icon"><UserSearch className="h-4 w-4" /></Button>}
+                                searchPlaceholder="Buscar paciente..."
+                                notFoundMessage="No se encontró el paciente."
+                              />
+                          </div>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -268,9 +321,21 @@ export default function Home() {
                           render={({ field }) => (
                             <FormItem>
                               <FormLabel>Nombre Genérico</FormLabel>
-                              <FormControl>
-                                <Input placeholder="Ej. Paracetamol" {...field} />
-                              </FormControl>
+                                <div className="flex gap-2">
+                                  <FormControl>
+                                    <Input placeholder="Ej. Paracetamol" {...field} />
+                                  </FormControl>
+                                  <Combobox
+                                    items={medications.map(m => ({ value: m.id.toString(), label: m.generic_name }))}
+                                    onSelect={(value) => {
+                                      const selectedMed = medications.find(m => m.id.toString() === value);
+                                      if (selectedMed) handleMedicationSelect(selectedMed, index);
+                                    }}
+                                    trigger={<Button variant="outline" size="icon"><Search className="h-4 w-4" /></Button>}
+                                    searchPlaceholder="Buscar medicamento..."
+                                    notFoundMessage="No se encontró el medicamento."
+                                  />
+                                </div>
                               <FormMessage />
                             </FormItem>
                           )}
@@ -413,8 +478,6 @@ function PreviewWatcher({ form }: { form: any }) {
   const [settings, setSettings] = React.useState<Settings | null>(null);
 
   React.useEffect(() => {
-    setCurrentDate(new Date().toLocaleDateString('es-MX'));
-    
     const fetchSettings = async () => {
       const { data, error } = await supabase
         .from("settings")
@@ -427,6 +490,10 @@ function PreviewWatcher({ form }: { form: any }) {
       }
     };
     fetchSettings();
+  }, []);
+
+  React.useEffect(() => {
+    setCurrentDate(new Date().toLocaleDateString('es-MX'));
   }, []);
 
 
