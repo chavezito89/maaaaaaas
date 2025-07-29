@@ -137,22 +137,36 @@ export default function PrintPage() {
     const docHeight = doc.internal.pageSize.getHeight();
     const margin = 40;
     
-    let cursorY = 0;
+    let cursorY = margin;
     
     if (isHalfPage) {
-        cursorY = docHeight / 2;
+        cursorY = docHeight / 2 + margin / 2;
     }
+    
+    // --- WATERMARK ---
+    const watermarkText = settings.clinic_name || settings.doctor_name || 'MediScript Pro';
+    doc.setFontSize(90);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(230, 230, 230); // Very light gray
+    doc.text(watermarkText, docWidth / 2, docHeight / 2, {
+      align: 'center',
+      angle: -45,
+      baseline: 'middle',
+    });
+
 
     // --- HEADER ---
     const headerHeight = 80;
-    doc.setFillColor(34, 120, 162); // Primary color from theme --primary: 204 68% 66%;
-    doc.rect(0, cursorY, docWidth, headerHeight, 'F');
-    cursorY += 15;
+    const headerStartY = isHalfPage ? docHeight / 2 : 0;
+    doc.setFillColor(34, 120, 162); // Primary color from theme --primary: #2278A2
+    doc.rect(0, headerStartY, docWidth, headerHeight, 'F');
     
+    let headerCursorY = headerStartY + 25;
+
     try {
         if (settings.logo_url) {
             const logoBase64 = await fetchImageAsBase64(settings.logo_url);
-            doc.addImage(logoBase64, 'PNG', margin, cursorY, 50, 50);
+            doc.addImage(logoBase64, 'PNG', margin, headerCursorY - 10, 60, 60);
         }
     } catch(e) {
         console.error("Error loading logo for PDF", e);
@@ -161,17 +175,19 @@ export default function PrintPage() {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(20);
     doc.setFont('helvetica', 'bold');
-    doc.text(settings.doctor_name || 'Dr. Nombre Apellido', docWidth - margin, cursorY + 20, { align: 'right' });
+    doc.text(settings.doctor_name || 'Dr. Nombre Apellido', docWidth - margin, headerCursorY, { align: 'right' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
     const specialtyText = `${settings.specialty || 'Especialidad'} | Céd. Prof. ${settings.professional_id || '0000000'}`;
-    doc.text(specialtyText, docWidth - margin, cursorY + 35, { align: 'right' });
+    doc.text(specialtyText, docWidth - margin, headerCursorY + 18, { align: 'right' });
     const contactText = `${settings.address || 'Dirección del consultorio'}`;
-    doc.text(contactText, docWidth - margin, cursorY + 48, { align: 'right' });
+    doc.text(contactText, docWidth - margin, headerCursorY + 31, { align: 'right' });
+    const emailText = `Tel: ${settings.phone || ''} | Email: ${settings.email || ''}`;
+    doc.text(emailText, docWidth - margin, headerCursorY + 44, { align: 'right' });
 
-    cursorY += headerHeight;
-    cursorY += 20;
+
+    cursorY = (isHalfPage ? docHeight / 2 : 0) + headerHeight + 30;
 
 
     // --- PATIENT INFO ---
@@ -187,26 +203,32 @@ export default function PrintPage() {
       startY: cursorY,
       body: [
         [
-            { content: `Paciente: ${prescription.patient_details.name}`, styles: { textColor: '#000' } },
-            `Fecha: ${format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}`,
+            { content: `Paciente:`, styles: { fontStyle: 'bold', textColor: '#4A5568' } },
+            { content: prescription.patient_details.name, styles: { textColor: '#1A202C' } },
+            { content: `Fecha:`, styles: { fontStyle: 'bold', textColor: '#4A5568' } },
+            { content: format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es }), styles: { textColor: '#1A202C' } },
         ],
         [
-            `Edad: ${prescription.patient_details.age} años`,
-            `Peso: ${prescription.patient_details.weight} kg`,
-            `Sexo: ${prescription.patient_details.sex}`,
+            { content: `Edad:`, styles: { fontStyle: 'bold', textColor: '#4A5568' } },
+            `${prescription.patient_details.age} años`,
+            { content: `Folio:`, styles: { fontStyle: 'bold', textColor: '#4A5568' } },
+            `RX-${String(prescription.id).padStart(6, '0')}`,
+        ],
+        [
+             { content: `Peso:`, styles: { fontStyle: 'bold', textColor: '#4A5568' } },
+            `${prescription.patient_details.weight} kg`,
+            { content: `Sexo:`, styles: { fontStyle: 'bold', textColor: '#4A5568' } },
+            prescription.patient_details.sex,
         ]
       ],
       theme: 'plain',
       styles: { fontSize: 10, cellPadding: {top: 2, bottom: 2} },
-      columnStyles: { 
-          0: { cellWidth: 250, fontStyle: 'bold'},
-      },
     });
 
     cursorY = (doc as any).lastAutoTable.finalY + 25;
 
     // --- MEDICATIONS ---
-    doc.setTextColor(100, 116, 139); // Muted-foreground color
+    doc.setTextColor(100, 116, 139);
     doc.setFontSize(10);
     doc.text('PRESCRIPCIÓN MÉDICA (RX)', margin, cursorY);
     cursorY += 5;
@@ -216,13 +238,11 @@ export default function PrintPage() {
 
     prescription.prescription_items.forEach((item, index) => {
         const med = item.medication_details;
-        
         const cardWidth = docWidth - (margin * 2);
         const cardX = margin;
         
         const medName = `${index + 1}. ${med.name} ${med.commercialName ? `(${med.commercialName})` : ''}`;
-        const dosage = med.dosage;
-
+        
         doc.setFontSize(12);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(15, 23, 42); // Black
@@ -230,14 +250,14 @@ export default function PrintPage() {
 
         doc.setFontSize(11);
         doc.setFont('helvetica', 'normal');
-        doc.text(dosage, cardX + cardWidth - 15, cursorY + 20, { align: 'right' });
+        doc.text(med.dosage, cardX + cardWidth - 15, cursorY + 20, { align: 'right' });
         
         let detailsCursorY = cursorY + 40;
         doc.setFontSize(9);
-        doc.setTextColor(71, 85, 105); // Gray text
+        doc.setTextColor(71, 85, 105);
 
         const details = [
-            `Vía de Admin.: ${med.route}`,
+            `Vía: ${med.route}`,
             `Frecuencia: ${med.frequency}`,
             `Duración: ${med.duration}`
         ];
@@ -250,21 +270,22 @@ export default function PrintPage() {
             doc.setFont('helvetica', 'normal');
             const indicationsText = doc.splitTextToSize(med.indications, cardWidth - 30);
             doc.text(indicationsText, cardX + 15, detailsCursorY + 12);
-            detailsCursorY += (indicationsText.length * 10) + 5;
+            detailsCursorY += (indicationsText.length * 10) + 10;
         } else {
-            detailsCursorY += 15;
+            detailsCursorY += 25;
         }
 
         const cardHeight = detailsCursorY - cursorY;
-        doc.setDrawColor(241, 245, 249); // light gray border
-        doc.roundedRect(cardX, cursorY, cardWidth, cardHeight, 5, 5, 'S');
+        doc.setDrawColor(226, 232, 240); // light gray border
+        doc.setLineWidth(1);
+        doc.roundedRect(cardX, cursorY, cardWidth, cardHeight, 8, 8, 'S');
 
         cursorY += cardHeight + 15;
     });
 
 
     // --- SIGNATURE ---
-    const signatureY = isHalfPage ? docHeight - 80 : Math.max(cursorY + 40, docHeight - 100);
+    const signatureY = (isHalfPage ? docHeight : Math.max(cursorY + 40, docHeight - 80)) - 60;
     
     try {
         if (settings.signature_url) {
@@ -276,11 +297,11 @@ export default function PrintPage() {
     }
     
     const signatureLineY = signatureY + 30;
-    doc.setDrawColor(100, 116, 139); // Darker gray for signature line
+    doc.setDrawColor(100, 116, 139);
     doc.line(docWidth/2 - 100, signatureLineY, docWidth/2 + 100, signatureLineY);
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.setTextColor(15, 23, 42); // black
+    doc.setTextColor(15, 23, 42);
     doc.text(settings.doctor_name || 'Firma del Médico', docWidth / 2, signatureLineY + 15, { align: 'center' });
 
 
@@ -390,5 +411,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-    
