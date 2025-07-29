@@ -26,6 +26,7 @@ interface Settings {
   logo_url?: string;
   signature_url?: string;
   page_layout?: string;
+  frame_url?: string;
 }
 
 interface Prescription {
@@ -137,6 +138,18 @@ export default function PrintPage() {
     const docHeight = doc.internal.pageSize.getHeight();
     const margin = 40;
     
+    // --- FRAME ---
+    if (settings.frame_url) {
+        try {
+            const frameBase64 = await fetchImageAsBase64(settings.frame_url);
+            // Assuming the frame is a PNG for transparency
+            doc.addImage(frameBase64, 'PNG', 0, 0, docWidth, docHeight);
+        } catch(e) {
+            console.error("Error loading frame image for PDF", e);
+        }
+    }
+
+
     let cursorY = margin;
     
     if (isHalfPage) {

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -35,12 +36,14 @@ interface Settings {
   signature_url?: string;
   logo_url?: string;
   page_layout?: string;
+  frame_url?: string;
 }
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const [settings, setSettings] = React.useState<Settings>({});
   const [logoFile, setLogoFile] = React.useState<File | null>(null);
+  const [frameFile, setFrameFile] = React.useState<File | null>(null);
   const [loading, setLoading] = React.useState(true);
   const sigCanvas = React.useRef<SignatureCanvas>(null);
 
@@ -78,6 +81,12 @@ export default function SettingsPage() {
       setLogoFile(e.target.files[0]);
     }
   };
+
+  const handleFrameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files) {
+      setFrameFile(e.target.files[0]);
+    }
+  };
   
   const clearSignature = () => {
     sigCanvas.current?.clear();
@@ -109,6 +118,7 @@ export default function SettingsPage() {
     try {
       let signature_url = settings.signature_url;
       let logo_url = settings.logo_url;
+      let frame_url = settings.frame_url;
 
       if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
         const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
@@ -120,12 +130,17 @@ export default function SettingsPage() {
       if (logoFile) {
         logo_url = await uploadFile(logoFile, 'logos', logoFile.name);
       }
+      
+      if (frameFile) {
+        frame_url = await uploadFile(frameFile, 'frames', frameFile.name);
+      }
 
       const updatedSettings = {
         ...settings,
         id: 1, 
         signature_url,
         logo_url,
+        frame_url,
       };
       
       const { error } = await supabase.from("settings").upsert(updatedSettings);
@@ -134,6 +149,7 @@ export default function SettingsPage() {
       
       setSettings(updatedSettings);
       setLogoFile(null);
+      setFrameFile(null);
       if (sigCanvas.current) {
         sigCanvas.current.clear();
       }
@@ -267,6 +283,19 @@ export default function SettingsPage() {
                   <SelectItem value="custom">Personalizado (Próximamente)</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="frame">Imagen de Marco para PDF</Label>
+              <Input id="frame" type="file" onChange={handleFrameChange} accept="image/png, image/jpeg" />
+              <p className="text-xs text-muted-foreground">
+                Se recomienda una imagen PNG con transparencias del tamaño de una hoja carta (aprox. 816x1056 px).
+              </p>
+              {settings.frame_url && (
+                <div className="mt-2">
+                    <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
+                    <Image src={settings.frame_url} alt="Marco actual" width={100} height={129} className="bg-slate-200 rounded p-1 border"/>
+                </div>
+               )}
             </div>
           </div>
         </CardContent>
