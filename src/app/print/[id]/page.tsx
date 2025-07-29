@@ -137,131 +137,151 @@ export default function PrintPage() {
     const docHeight = doc.internal.pageSize.getHeight();
     const margin = 40;
     
-    let cursorY = margin;
+    let cursorY = 0;
     
-    // If half page, start everything at the vertical midpoint
     if (isHalfPage) {
-        cursorY = docHeight / 2 + 20;
+        cursorY = docHeight / 2;
     }
 
     // --- HEADER ---
+    const headerHeight = 80;
+    doc.setFillColor(34, 120, 162); // Primary color from theme --primary: 204 68% 66%;
+    doc.rect(0, cursorY, docWidth, headerHeight, 'F');
+    cursorY += 15;
+    
     try {
         if (settings.logo_url) {
             const logoBase64 = await fetchImageAsBase64(settings.logo_url);
-            doc.addImage(logoBase64, 'PNG', margin, cursorY, 60, 60);
+            doc.addImage(logoBase64, 'PNG', margin, cursorY, 50, 50);
         }
     } catch(e) {
         console.error("Error loading logo for PDF", e);
     }
-
-    const headerX = docWidth - margin;
-    doc.setFontSize(16);
+    
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
     doc.setFont('helvetica', 'bold');
-    doc.text(settings.doctor_name || 'Dr. Nombre Apellido', headerX, cursorY + 15, { align: 'right' });
+    doc.text(settings.doctor_name || 'Dr. Nombre Apellido', docWidth - margin, cursorY + 20, { align: 'right' });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'normal');
-    let headerCursorY = cursorY + 30;
-    const headerLines = [
-        settings.specialty || 'Especialidad',
-        `Céd. Prof. ${settings.professional_id || '0000000'}`,
-        settings.address || 'Dirección del consultorio',
-        `Tel: ${settings.phone || ''} | Email: ${settings.email || ''}`
-    ];
-    headerLines.forEach(line => {
-        if(line && line.trim() !== '| Email:') {
-            doc.text(line, headerX, headerCursorY, { align: 'right' });
-            headerCursorY += 12;
-        }
-    });
+    const specialtyText = `${settings.specialty || 'Especialidad'} | Céd. Prof. ${settings.professional_id || '0000000'}`;
+    doc.text(specialtyText, docWidth - margin, cursorY + 35, { align: 'right' });
+    const contactText = `${settings.address || 'Dirección del consultorio'}`;
+    doc.text(contactText, docWidth - margin, cursorY + 48, { align: 'right' });
 
-    cursorY = Math.max(cursorY + 80, headerCursorY);
-    doc.setDrawColor(220, 220, 220); // Light gray line
-    doc.line(margin, cursorY, docWidth - margin, cursorY);
+    cursorY += headerHeight;
     cursorY += 20;
 
+
     // --- PATIENT INFO ---
+    doc.setTextColor(100, 116, 139); // Muted-foreground color
+    doc.setFontSize(10);
+    doc.text('INFORMACIÓN DEL PACIENTE', margin, cursorY);
+    cursorY += 5;
+    doc.setDrawColor(226, 232, 240); // Border color
+    doc.line(margin, cursorY, docWidth - margin, cursorY);
+    cursorY += 15;
+
      autoTable(doc, {
       startY: cursorY,
       body: [
         [
-            { content: `Paciente: ${prescription.patient_details.name}`, styles: { fontStyle: 'bold' } },
-            `Edad: ${prescription.patient_details.age} años`,
-            `Peso: ${prescription.patient_details.weight} kg`,
+            { content: `Paciente: ${prescription.patient_details.name}`, styles: { textColor: '#000' } },
+            `Fecha: ${format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}`,
         ],
         [
-            `Folio: RX-${String(prescription.id).padStart(6, '0')}`,
+            `Edad: ${prescription.patient_details.age} años`,
+            `Peso: ${prescription.patient_details.weight} kg`,
             `Sexo: ${prescription.patient_details.sex}`,
-            `Fecha: ${format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}`
         ]
       ],
       theme: 'plain',
-      styles: { fontSize: 9, cellPadding: 2 },
-      columnStyles: { 0: { cellWidth: 250 } },
+      styles: { fontSize: 10, cellPadding: {top: 2, bottom: 2} },
+      columnStyles: { 
+          0: { cellWidth: 250, fontStyle: 'bold'},
+      },
     });
 
-    cursorY = (doc as any).lastAutoTable.finalY + 10;
-    doc.line(margin, cursorY, docWidth - margin, cursorY);
-    cursorY += 25;
+    cursorY = (doc as any).lastAutoTable.finalY + 25;
 
     // --- MEDICATIONS ---
-    doc.setFontSize(14);
-    doc.setFont('helvetica', 'bold');
-    doc.text('Rx.', margin, cursorY);
-    cursorY += 15;
-    
-    const medicationBody = prescription.prescription_items.map((item, index) => {
+    doc.setTextColor(100, 116, 139); // Muted-foreground color
+    doc.setFontSize(10);
+    doc.text('PRESCRIPCIÓN MÉDICA (RX)', margin, cursorY);
+    cursorY += 5;
+    doc.setDrawColor(226, 232, 240); // Border color
+    doc.line(margin, cursorY, docWidth - margin, cursorY);
+    cursorY += 20;
+
+    prescription.prescription_items.forEach((item, index) => {
         const med = item.medication_details;
-        const mainLine = `${index + 1}. ${med.name} ${med.commercialName ? `(${med.commercialName})` : ''} - ${med.dosage}`;
-        const detailsLine = `   Vía: ${med.route}  |  Frecuencia: ${med.frequency}  |  Duración: ${med.duration}`;
-        const indicationsLine = med.indications ? `   Indicaciones: ${med.indications}` : '';
-        return [mainLine, detailsLine, indicationsLine].filter(Boolean).join('\n');
-    });
+        
+        const cardWidth = docWidth - (margin * 2);
+        const cardX = margin;
+        
+        const medName = `${index + 1}. ${med.name} ${med.commercialName ? `(${med.commercialName})` : ''}`;
+        const dosage = med.dosage;
 
-    autoTable(doc, {
-        startY: cursorY,
-        body: medicationBody.map(row => [row]),
-        theme: 'plain',
-        styles: { fontSize: 10, cellPadding: { top: 6, bottom: 6, left: 5 }, halign: 'left' },
-        didParseCell: (data) => {
-             // Separate styling for different lines within a cell
-            if (data.section === 'body' && data.cell.text) {
-                const lines = data.cell.text[0].split('\n');
-                if (lines[0] && lines[0].match(/^\d+\./)) { // Check if it's the main line
-                    data.cell.styles.fontStyle = 'bold';
-                    data.cell.styles.fontSize = 11;
-                }
-            }
-        },
-        willDrawCell: (data) => {
-            if (data.section === 'body') {
-                doc.setDrawColor(240, 240, 240); // Lighter gray for dashed line
-                doc.setLineDash([2, 2], 0);
-                doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
-                doc.setLineDash([], 0);
-            }
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42); // Black
+        doc.text(medName, cardX + 15, cursorY + 20);
+
+        doc.setFontSize(11);
+        doc.setFont('helvetica', 'normal');
+        doc.text(dosage, cardX + cardWidth - 15, cursorY + 20, { align: 'right' });
+        
+        let detailsCursorY = cursorY + 40;
+        doc.setFontSize(9);
+        doc.setTextColor(71, 85, 105); // Gray text
+
+        const details = [
+            `Vía de Admin.: ${med.route}`,
+            `Frecuencia: ${med.frequency}`,
+            `Duración: ${med.duration}`
+        ];
+        doc.text(details.join('  •  '), cardX + 15, detailsCursorY);
+
+        if (med.indications) {
+            detailsCursorY += 15;
+            doc.setFont('helvetica', 'bold');
+            doc.text('Indicaciones:', cardX + 15, detailsCursorY);
+            doc.setFont('helvetica', 'normal');
+            const indicationsText = doc.splitTextToSize(med.indications, cardWidth - 30);
+            doc.text(indicationsText, cardX + 15, detailsCursorY + 12);
+            detailsCursorY += (indicationsText.length * 10) + 5;
+        } else {
+            detailsCursorY += 15;
         }
+
+        const cardHeight = detailsCursorY - cursorY;
+        doc.setDrawColor(241, 245, 249); // light gray border
+        doc.roundedRect(cardX, cursorY, cardWidth, cardHeight, 5, 5, 'S');
+
+        cursorY += cardHeight + 15;
     });
 
-    cursorY = (doc as any).lastAutoTable.finalY;
 
     // --- SIGNATURE ---
-    const signatureY = isHalfPage ? docHeight - 100 : Math.max(cursorY + 60, docHeight - 120);
+    const signatureY = isHalfPage ? docHeight - 80 : Math.max(cursorY + 40, docHeight - 100);
+    
     try {
         if (settings.signature_url) {
             const sigBase64 = await fetchImageAsBase64(settings.signature_url);
-            doc.addImage(sigBase64, 'PNG', docWidth / 2 - 75, signatureY - 10, 150, 60, undefined, 'FAST');
+            doc.addImage(sigBase64, 'PNG', docWidth / 2 - 75, signatureY - 40, 150, 60, undefined, 'FAST');
         }
     } catch(e) {
         console.error("Error loading signature for PDF", e);
     }
     
-    const signatureLineY = signatureY + 60;
-    doc.setDrawColor(150, 150, 150); // Darker gray for signature line
+    const signatureLineY = signatureY + 30;
+    doc.setDrawColor(100, 116, 139); // Darker gray for signature line
     doc.line(docWidth/2 - 100, signatureLineY, docWidth/2 + 100, signatureLineY);
-    doc.setFontSize(9);
+    doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
-    doc.text(settings.doctor_name || 'Firma del Médico', docWidth / 2, signatureLineY + 12, { align: 'center' });
+    doc.setTextColor(15, 23, 42); // black
+    doc.text(settings.doctor_name || 'Firma del Médico', docWidth / 2, signatureLineY + 15, { align: 'center' });
 
 
     doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
@@ -292,7 +312,7 @@ export default function PrintPage() {
           </Button>
         </div>
       <div id="printable-area" className={`bg-white shadow-lg max-w-4xl mx-auto print:shadow-none print:m-0`}>
-        {/* The printable area is now just a container, the PDF is generated programmatically */}
+        {/* The printable area is now just a container for preview, the PDF is generated programmatically */}
         <div className={`p-8 font-sans ${isHalfPage ? 'h-[5.5in] flex flex-col justify-end' : ''}`}>
            <header className="flex justify-between items-start mb-8">
                <div className="text-left w-1/2">
