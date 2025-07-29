@@ -7,6 +7,7 @@ import {
   Home,
   Pill,
   Settings,
+  Shield,
   Users,
 } from "lucide-react";
 
@@ -45,6 +46,11 @@ export function MainNav() {
       href: "/settings",
       label: "Configuración",
       icon: Settings,
+    },
+    {
+      href: "/admin",
+      label: "Admin",
+      icon: Shield,
     },
   ];
 
