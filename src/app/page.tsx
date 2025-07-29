@@ -5,6 +5,8 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
 import { PlusCircle, UserSearch, X, Search } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from 'next/navigation';
+
 
 import { Button } from "@/components/ui/button";
 import {
@@ -89,6 +91,7 @@ interface Medication {
 
 export default function Home() {
   const { toast } = useToast();
+  const router = useRouter();
   
   const form = useForm<PrescriptionFormValues>({
     resolver: zodResolver(prescriptionFormSchema),
@@ -139,14 +142,25 @@ export default function Home() {
         .from('prescriptions')
         .insert({
           patient_id: patientData.id,
-          patient_details: data.patient, // Store a snapshot of patient details
+          patient_details: data.patient,
         })
         .select()
         .single();
       
       if (prescriptionError) throw prescriptionError;
 
-      // 3. Insert prescription items
+      // 3. Upsert medications and insert prescription items
+       const medicationUpserts = data.medications.map(med => 
+        supabase.from('medications').upsert({
+          generic_name: med.name,
+          commercial_name: med.commercialName,
+          administration_route: med.route
+        }, { onConflict: 'generic_name' })
+      );
+
+      await Promise.all(medicationUpserts);
+
+
       const prescriptionItems = data.medications.map(med => ({
         prescription_id: prescriptionData.id,
         medication_details: med,
@@ -160,9 +174,12 @@ export default function Home() {
 
       toast({
         title: "Receta Guardada",
-        description: `La receta para ${data.patient.name} ha sido guardada exitosamente.`,
+        description: `La receta para ${data.patient.name} ha sido guardada. Redirigiendo a vista de impresión...`,
       });
-      form.reset();
+
+      // 4. Redirect to print page
+      router.push(`/print/${prescriptionData.id}`);
+
     } catch (error: any) {
       console.error("Error saving prescription:", error);
       toast({
@@ -229,7 +246,7 @@ export default function Home() {
                                   const selectedPatient = patients.find(p => p.id.toString() === value);
                                   if (selectedPatient) handlePatientSelect(selectedPatient);
                                 }}
-                                trigger={<Button variant="outline" size="icon"><UserSearch className="h-4 w-4" /></Button>}
+                                trigger={<Button type="button" variant="outline" size="icon"><UserSearch className="h-4 w-4" /></Button>}
                                 searchPlaceholder="Buscar paciente..."
                                 notFoundMessage="No se encontró el paciente."
                               />
@@ -331,7 +348,7 @@ export default function Home() {
                                       const selectedMed = medications.find(m => m.id.toString() === value);
                                       if (selectedMed) handleMedicationSelect(selectedMed, index);
                                     }}
-                                    trigger={<Button variant="outline" size="icon"><Search className="h-4 w-4" /></Button>}
+                                    trigger={<Button type="button" variant="outline" size="icon"><Search className="h-4 w-4" /></Button>}
                                     searchPlaceholder="Buscar medicamento..."
                                     notFoundMessage="No se encontró el medicamento."
                                   />
@@ -452,7 +469,9 @@ export default function Home() {
             </Card>
 
             <div className="flex items-center justify-end gap-2">
-               <Button type="submit">Generar Receta</Button>
+               <Button type="submit" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'Guardando...' : 'Finalizar y Previsualizar'}
+               </Button>
             </div>
           </form>
         </Form>

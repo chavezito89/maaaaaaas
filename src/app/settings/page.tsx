@@ -34,6 +34,7 @@ interface Settings {
   clinic_name?: string;
   signature_url?: string;
   logo_url?: string;
+  page_layout?: string;
 }
 
 export default function SettingsPage() {
@@ -68,6 +69,10 @@ export default function SettingsPage() {
     setSettings((prev) => ({ ...prev, [id]: value }));
   };
 
+  const handleSelectChange = (value: string) => {
+    setSettings((prev) => ({ ...prev, page_layout: value }));
+  };
+
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
      if (e.target.files) {
       setLogoFile(e.target.files[0]);
@@ -79,7 +84,6 @@ export default function SettingsPage() {
   }
 
   const uploadFile = async (file: File | Blob, folder: string, fileName: string) => {
-    // Sanitize the file name to remove special characters and spaces
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
     
@@ -87,7 +91,7 @@ export default function SettingsPage() {
       .from("assets")
       .upload(filePath, file, {
         cacheControl: "3600",
-        upsert: true, // Use upsert to allow overwriting
+        upsert: true,
       });
     
     if (error) {
@@ -106,23 +110,20 @@ export default function SettingsPage() {
       let signature_url = settings.signature_url;
       let logo_url = settings.logo_url;
 
-      // Handle signature upload
       if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
         const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
-        // Convert data URL to Blob
         const response = await fetch(signatureImage);
         const blob = await response.blob();
         signature_url = await uploadFile(blob, 'signatures', 'signature.png');
       }
 
-      // Handle logo upload
       if (logoFile) {
         logo_url = await uploadFile(logoFile, 'logos', logoFile.name);
       }
 
       const updatedSettings = {
         ...settings,
-        id: 1, // Always upsert the same row
+        id: 1, 
         signature_url,
         logo_url,
       };
@@ -133,6 +134,9 @@ export default function SettingsPage() {
       
       setSettings(updatedSettings);
       setLogoFile(null);
+      if (sigCanvas.current) {
+        sigCanvas.current.clear();
+      }
       toast({ title: "Éxito", description: "Configuración guardada correctamente." });
 
     } catch (error: any) {
@@ -147,7 +151,7 @@ export default function SettingsPage() {
 
 
   if (loading) {
-    return <div>Cargando configuración...</div>
+    return <div className="flex justify-center items-center h-full">Cargando configuración...</div>
   }
 
   return (
@@ -198,13 +202,15 @@ export default function SettingsPage() {
                   canvasProps={{className: 'w-full h-full'}} 
                 />
               </div>
-               <Button variant="outline" size="sm" onClick={clearSignature} className="w-fit">Limpiar Firma</Button>
-               {settings.signature_url && !sigCanvas.current?.isEmpty() && (
-                <div className="mt-2">
-                    <p className="text-xs font-medium">Firma actual:</p>
-                    <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="bg-slate-200 rounded"/>
-                </div>
-               )}
+               <div className="flex justify-between items-start">
+                 <Button variant="outline" size="sm" onClick={clearSignature} className="w-fit">Limpiar Firma</Button>
+                 {settings.signature_url && (
+                    <div className="mt-2 text-right">
+                        <p className="text-xs font-medium text-muted-foreground">Firma actual:</p>
+                        <Image src={settings.signature_url} alt="Firma Guardada" width={100} height={50} className="bg-slate-200 rounded p-1"/>
+                    </div>
+                  )}
+               </div>
             </div>
           </div>
         </CardContent>
@@ -231,8 +237,8 @@ export default function SettingsPage() {
               </p>
               {settings.logo_url && (
                 <div className="mt-2">
-                    <p className="text-xs font-medium">Logo actual:</p>
-                    <Image src={settings.logo_url} alt="Logo" width={100} height={100} className="bg-slate-200 rounded"/>
+                    <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
+                    <Image src={settings.logo_url} alt="Logo actual" width={100} height={100} className="bg-slate-200 rounded p-1"/>
                 </div>
                )}
             </div>
@@ -248,20 +254,21 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form className="grid gap-4">
+          <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="layout">Diseño de Página</Label>
-              <Select defaultValue="half">
+              <Select onValueChange={handleSelectChange} value={settings.page_layout || 'full'}>
                 <SelectTrigger id="layout">
                   <SelectValue placeholder="Seleccione un diseño" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="half">Media Página</SelectItem>
                   <SelectItem value="full">Página Completa</SelectItem>
+                  <SelectItem value="custom">Personalizado (Próximamente)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
-          </form>
+          </div>
         </CardContent>
       </Card>
 
