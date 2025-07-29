@@ -3,6 +3,9 @@
 import * as React from "react";
 import { ListFilter, Search } from "lucide-react";
 import { format } from 'date-fns';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
 
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +47,7 @@ export default function HistoryPage() {
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([]);
   const [loading, setLoading] = React.useState(true);
   const { toast } = useToast();
+  const router = useRouter();
 
   const fetchHistory = async () => {
     setLoading(true);
@@ -143,8 +147,8 @@ export default function HistoryPage() {
                     </TableCell>
                     <TableCell>{format(new Date(p.created_at), 'dd/MM/yyyy')}</TableCell>
                     <TableCell className="text-right">
-                    <Button variant="outline" size="sm" disabled>
-                        Ver / Imprimir
+                    <Button asChild variant="outline" size="sm">
+                      <Link href={`/print/${p.id}`}>Ver / Imprimir</Link>
                     </Button>
                     </TableCell>
                 </TableRow>
