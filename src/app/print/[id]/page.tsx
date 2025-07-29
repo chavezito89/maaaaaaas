@@ -356,7 +356,7 @@ export default function PrintPage() {
       <div 
         id="printable-area" 
         style={printableAreaStyle}
-        className={`bg-white shadow-lg max-w-4xl mx-auto print:shadow-none print:m-0`}
+        className={`shadow-lg max-w-4xl mx-auto print:shadow-none print:m-0`}
       >
         <div className={`p-8 font-sans ${isHalfPage ? 'h-[5.5in] flex flex-col justify-end' : ''}`}>
            <header className="flex justify-between items-start mb-8">
