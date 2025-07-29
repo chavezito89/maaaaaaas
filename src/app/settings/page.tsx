@@ -34,7 +34,7 @@ interface Settings {
   clinic_name?: string;
   signature_url?: string;
   logo_url?: string;
-  frame_url?: string;
+  frame_url?: string; // This will now be set from the layout editor
 }
 
 export default function SettingsPage() {
@@ -51,7 +51,7 @@ export default function SettingsPage() {
       const { data, error } = await supabase
         .from("settings")
         .select("*")
-        .eq("id", 1)
+        .eq("id", 1) // Assuming settings are stored with id=1 for the current user
         .single();
 
       if (error && error.code !== 'PGRST116') { // PGRST116: "exact-one" violation (row not found)
@@ -208,7 +208,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Personalización de Receta</CardTitle>
           <CardDescription>
-            Personalice el aspecto de sus recetas con logos y firmas. La selección del marco y otras opciones avanzadas se encuentran en el Editor de Plantillas.
+            Personalice el aspecto de sus recetas con logos y firmas. La selección del marco se gestiona desde el Editor de Plantillas.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
@@ -232,7 +232,7 @@ export default function SettingsPage() {
                         )}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        Dibuje en el recuadro para crear una nueva firma.
+                        Dibuje en el recuadro para crear o actualizar su firma.
                     </p>
                 </div>
 
@@ -261,9 +261,9 @@ export default function SettingsPage() {
                                 <LayoutTemplate className="h-6 w-6 text-primary" />
                              </div>
                              <div>
-                                <h4 className="font-semibold text-base">Editor de Plantillas Avanzado</h4>
+                                <h4 className="font-semibold text-base">Editor de Plantillas de Receta</h4>
                                 <p className="text-sm text-muted-foreground">
-                                    Seleccione el marco de su receta y personalice otras opciones de diseño.
+                                    Seleccione el marco de su receta de la librería global.
                                 </p>
                             </div>
                         </div>
@@ -275,7 +275,7 @@ export default function SettingsPage() {
         <CardFooter className="border-t px-6 py-4">
             <div className="flex w-full justify-end">
                 <Button onClick={handleSave} disabled={isSaving}>
-                    {isSaving ? 'Guardando...' : 'Guardar Datos del Médico, Logo y Firma'}
+                    {isSaving ? 'Guardando...' : 'Guardar Información y Personalización'}
                 </Button>
             </div>
         </CardFooter>
