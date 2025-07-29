@@ -7,7 +7,7 @@ import Image from 'next/image';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import jsPDF from 'jspdf';
-import { toPng } from 'html-to-image';
+import autoTable from 'jspdf-autotable';
 
 
 import { supabase } from '@/lib/supabase';
@@ -116,26 +116,129 @@ export default function PrintPage() {
   }, [id]);
 
   const generatePdf = async () => {
-    if (!printRef.current) {
-        console.error("El elemento a imprimir no está disponible.");
-        return;
-    }
-    setLoading(true);
-    try {
-        const dataUrl = await toPng(printRef.current, { cacheBust: true, pixelRatio: 2 });
+      if (!data) return;
+      setLoading(true);
+
+      const { prescription, settings } = data;
+      const doc = new jsPDF('p', 'mm', 'a4');
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 15;
+
+      try {
+        // 1. Add Frame
+        if (settings.frame_url) {
+            // We need to fetch the image and convert to base64 to avoid CORS issues
+            const response = await fetch(settings.frame_url);
+            const blob = await response.blob();
+            const reader = new FileReader();
+            const dataUrl = await new Promise(resolve => {
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(blob);
+            });
+            doc.addImage(dataUrl as string, 'PNG', 0, 0, pageWidth, pageHeight);
+        }
         
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
+        // 2. Add Header
+        if (settings.logo_url) {
+             const response = await fetch(settings.logo_url);
+             const blob = await response.blob();
+             const reader = new FileReader();
+             const dataUrl = await new Promise(resolve => {
+                 reader.onload = () => resolve(reader.result);
+                 reader.readAsDataURL(blob);
+             });
+            doc.addImage(dataUrl as string, 'PNG', margin, margin, 20, 20);
+        }
+        doc.setFontSize(14).setFont('helvetica', 'bold');
+        doc.text(settings.doctor_name || 'Dr. Nombre Apellido', pageWidth - margin, margin + 5, { align: 'right' });
+        doc.setFontSize(9).setFont('helvetica', 'normal');
+        doc.text(settings.specialty || 'Especialidad', pageWidth - margin, margin + 10, { align: 'right' });
+        doc.text(`Céd. Prof. ${settings.professional_id || '0000000'}`, pageWidth - margin, margin + 14, { align: 'right' });
+        doc.text(settings.address || 'Dirección del consultorio', pageWidth - margin, margin + 18, { align: 'right' });
+        doc.text(`Tel: ${settings.phone || ''} | Email: ${settings.email || ''}`, pageWidth - margin, margin + 22, { align: 'right' });
+
+        // 3. Patient Info
+        let yPos = margin + 40;
+        doc.setDrawColor(200);
+        doc.line(margin, yPos - 5, pageWidth - margin, yPos - 5);
         
-        pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
-        pdf.save(`receta-${data?.prescription.patient_details.name.replace(/\s/g, '_')}-${data?.prescription.id}.pdf`);
-    } catch (err) {
-        console.error('oops, something went wrong!', err);
-        setError('No se pudo generar el PDF. ' + err);
-    } finally {
+        doc.setFontSize(10);
+        doc.text(`Paciente: ${prescription.patient_details.name}`, margin, yPos);
+        doc.text(`Fecha: ${format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}`, pageWidth - margin, yPos, { align: 'right'});
+        yPos += 6;
+        doc.text(`Edad: ${prescription.patient_details.age} años`, margin, yPos);
+        doc.text(`Peso: ${prescription.patient_details.weight} kg`, margin + 60, yPos);
+        doc.text(`Sexo: ${prescription.patient_details.sex}`, margin + 90, yPos);
+        yPos += 6;
+        doc.text(`Folio: RX-${String(prescription.id).padStart(6, '0')}`, margin, yPos);
+
+        yPos += 10;
+        doc.line(margin, yPos - 5, pageWidth - margin, yPos - 5);
+        
+        // 4. Medications Table
+        doc.setFontSize(12).setFont('helvetica', 'bold');
+        doc.text('Rx.', margin, yPos);
+        yPos += 5;
+        
+        const tableBody = prescription.prescription_items.map((item, index) => {
+            const med = item.medication_details;
+            const name = `${index + 1}. ${med.name}${med.commercialName ? ` (${med.commercialName})` : ''} - ${med.dosage}`;
+            const details = `Vía: ${med.route} | Frecuencia: ${med.frequency} | Duración: ${med.duration}`;
+            const indications = med.indications ? `Indicaciones: ${med.indications}` : '';
+            return [name, `${details}\n${indications}`];
+        });
+
+        autoTable(doc, {
+            startY: yPos,
+            body: tableBody,
+            theme: 'plain',
+            styles: {
+                font: 'helvetica',
+                fontSize: 10,
+                cellPadding: 2,
+            },
+            columnStyles: {
+                0: { fontStyle: 'bold' },
+            },
+            didParseCell: (data) => {
+                if (data.column.index === 0) {
+                     data.cell.styles.fontStyle = 'bold';
+                }
+                 if (data.column.index === 1 && data.cell.text.length > 1) {
+                    const lines = data.cell.text[0].split('\n');
+                    if (lines[1]) { // If indications exist
+                         // This is tricky, autotable doesn't support easy multi-styling in one cell
+                         // We are keeping it simple for now.
+                    }
+                }
+            }
+        });
+
+        // 5. Signature
+        const finalY = (doc as any).lastAutoTable.finalY || pageHeight - 40;
+        if (settings.signature_url) {
+             const response = await fetch(settings.signature_url);
+             const blob = await response.blob();
+             const reader = new FileReader();
+             const dataUrl = await new Promise(resolve => {
+                 reader.onload = () => resolve(reader.result);
+                 reader.readAsDataURL(blob);
+             });
+            doc.addImage(dataUrl as string, 'PNG', (pageWidth/2) - 25, finalY + 15, 50, 25);
+        }
+        doc.line((pageWidth/2) - 40, finalY + 45, (pageWidth/2) + 40, finalY + 45);
+        doc.setFontSize(10).text(settings.doctor_name || 'Firma del Médico', pageWidth / 2, finalY + 50, { align: 'center'});
+
+        // 6. Save
+        doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
+
+      } catch (err: any) {
+         console.error('oops, something went wrong!', err);
+         setError('No se pudo generar el PDF. ' + err);
+      } finally {
         setLoading(false);
-    }
+      }
   };
 
 
@@ -157,6 +260,7 @@ export default function PrintPage() {
     backgroundImage: settings.frame_url ? `url(${settings.frame_url})` : 'none',
     backgroundSize: '100% 100%',
     backgroundRepeat: 'no-repeat',
+    backgroundColor: 'white',
   };
 
   return (
@@ -170,7 +274,7 @@ export default function PrintPage() {
             <div 
                 ref={printRef}
                 style={printableAreaStyle}
-                className="w-full aspect-[1/1.414] bg-white p-12 font-sans flex flex-col" // A4 aspect ratio
+                className="w-full aspect-[1/1.414] p-12 font-sans flex flex-col" // A4 aspect ratio
             >
                 <header className="flex justify-between items-start">
                     <div className="text-left w-1/2">
