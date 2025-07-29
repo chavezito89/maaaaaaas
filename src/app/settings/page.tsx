@@ -44,7 +44,6 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = React.useState(false);
   const sigCanvas = React.useRef<SignatureCanvas>(null);
   const logoInputRef = React.useRef<HTMLInputElement>(null);
-  const frameInputRef = React.useRef<HTMLInputElement>(null);
   
   React.useEffect(() => {
     const fetchSettings = async () => {
@@ -120,13 +119,6 @@ export default function SettingsPage() {
         updatedSettingsData.logo_url = logo_url;
       }
       
-      // Handle Frame Upload
-       if (frameInputRef.current?.files?.[0]) {
-        const frameFile = frameInputRef.current.files[0];
-        const frame_url = await uploadFile(frameFile, 'frames');
-        updatedSettingsData.frame_url = frame_url;
-      }
-      
       const finalSettings = {
         ...updatedSettingsData,
         id: 1, 
@@ -145,7 +137,6 @@ export default function SettingsPage() {
         sigCanvas.current.clear();
       }
       if(logoInputRef.current) logoInputRef.current.value = '';
-      if(frameInputRef.current) frameInputRef.current.value = '';
 
       toast({ title: "Éxito", description: "Configuración guardada correctamente." });
 
@@ -217,7 +208,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Personalización de Receta</CardTitle>
           <CardDescription>
-            Personalice el aspecto de sus recetas con logos, firmas, marcos y plantillas avanzadas.
+            Personalice el aspecto de sus recetas con logos y firmas. La selección del marco y otras opciones avanzadas se encuentran en el Editor de Plantillas.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
@@ -255,39 +246,36 @@ export default function SettingsPage() {
                                 <Image src={settings.logo_url} alt="Logo actual" width={80} height={80} className="bg-slate-200 rounded p-1"/>
                             </div>
                         )}
-                    </div>
-                     <div className="grid gap-2">
-                        <Label htmlFor="frame">Marco de Página Completa (Opcional)</Label>
-                        <Input id="frame" type="file" accept="image/png, image/jpeg" ref={frameInputRef}/>
-                         {settings.frame_url && (
-                            <div className="mt-2">
-                                <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
-                                <Image src={settings.frame_url} alt="Marco actual" width={100} height={141} className="bg-slate-200 rounded p-1 border"/>
-                            </div>
-                        )}
-                        <p className="text-xs text-muted-foreground">
+                         <p className="text-xs text-muted-foreground">
                             Suba una imagen PNG con transparencias para obtener mejores resultados.
                         </p>
-                     </div>
+                    </div>
                 </div>
             </div>
              <Separator className="my-2"/>
              <Link href="/settings/layout" className="block">
-                <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/40 hover:bg-muted/80 transition-colors">
-                    <div>
-                        <h4 className="font-semibold text-lg">Editor de Plantillas Avanzado</h4>
-                        <p className="text-sm text-muted-foreground">
-                            Personalice fuentes, colores y la disposición de elementos.
-                        </p>
-                    </div>
-                    <ChevronRight className="h-6 w-6 text-muted-foreground" />
-                </div>
+                <Card className="bg-muted/40 hover:bg-muted/80 transition-colors">
+                    <CardHeader className="flex flex-row items-center justify-between p-4">
+                        <div className="flex items-center gap-4">
+                             <div className="p-3 bg-primary/10 rounded-full">
+                                <LayoutTemplate className="h-6 w-6 text-primary" />
+                             </div>
+                             <div>
+                                <h4 className="font-semibold text-base">Editor de Plantillas Avanzado</h4>
+                                <p className="text-sm text-muted-foreground">
+                                    Seleccione el marco de su receta y personalice otras opciones de diseño.
+                                </p>
+                            </div>
+                        </div>
+                        <ChevronRight className="h-6 w-6 text-muted-foreground" />
+                    </CardHeader>
+                </Card>
             </Link>
         </CardContent>
         <CardFooter className="border-t px-6 py-4">
             <div className="flex w-full justify-end">
                 <Button onClick={handleSave} disabled={isSaving}>
-                    {isSaving ? 'Guardando...' : 'Guardar Cambios'}
+                    {isSaving ? 'Guardando...' : 'Guardar Datos del Médico, Logo y Firma'}
                 </Button>
             </div>
         </CardFooter>
@@ -295,4 +283,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
