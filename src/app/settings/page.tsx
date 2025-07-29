@@ -2,6 +2,11 @@
 "use client";
 
 import * as React from "react";
+import Link from 'next/link';
+import Image from "next/image";
+import SignatureCanvas from 'react-signature-canvas';
+import { LayoutTemplate, ChevronRight } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -9,20 +14,14 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
+  CardFooter
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
-import Image from "next/image";
-import SignatureCanvas from 'react-signature-canvas';
+import { Separator } from "@/components/ui/separator";
+
 
 interface Settings {
   id?: number;
@@ -35,7 +34,6 @@ interface Settings {
   clinic_name?: string;
   signature_url?: string;
   logo_url?: string;
-  page_layout?: string;
   frame_url?: string;
 }
 
@@ -47,7 +45,7 @@ export default function SettingsPage() {
   const sigCanvas = React.useRef<SignatureCanvas>(null);
   const logoInputRef = React.useRef<HTMLInputElement>(null);
   const frameInputRef = React.useRef<HTMLInputElement>(null);
-
+  
   React.useEffect(() => {
     const fetchSettings = async () => {
       setLoading(true);
@@ -71,10 +69,6 @@ export default function SettingsPage() {
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
     setSettings((prev) => ({ ...prev, [id]: value }));
-  };
-
-  const handleSelectChange = (value: string) => {
-    setSettings((prev) => ({ ...prev, page_layout: value }));
   };
   
   const clearSignature = () => {
@@ -125,9 +119,9 @@ export default function SettingsPage() {
         const logo_url = await uploadFile(logoFile, 'logos');
         updatedSettingsData.logo_url = logo_url;
       }
-
+      
       // Handle Frame Upload
-      if (frameInputRef.current?.files?.[0]) {
+       if (frameInputRef.current?.files?.[0]) {
         const frameFile = frameInputRef.current.files[0];
         const frame_url = await uploadFile(frameFile, 'frames');
         updatedSettingsData.frame_url = frame_url;
@@ -140,22 +134,19 @@ export default function SettingsPage() {
       
       const { data, error } = await supabase
         .from("settings")
-        .update(finalSettings)
-        .eq("id", 1)
+        .upsert(finalSettings, { onConflict: 'id' })
         .select()
         .single();
     
-      if (error && error.code === 'PGRST116') { // Row not found, so insert it
-          const { error: insertError } = await supabase.from('settings').insert(finalSettings);
-          if (insertError) throw insertError;
-      } else if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
-      setSettings(finalSettings);
+      setSettings(data as Settings);
       if (sigCanvas.current) {
         sigCanvas.current.clear();
       }
+      if(logoInputRef.current) logoInputRef.current.value = '';
+      if(frameInputRef.current) frameInputRef.current.value = '';
+
       toast({ title: "Éxito", description: "Configuración guardada correctamente." });
 
     } catch (error: any) {
@@ -176,7 +167,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-8">
       <Card>
         <CardHeader>
           <CardTitle>Datos del Médico</CardTitle>
@@ -184,8 +175,7 @@ export default function SettingsPage() {
             Información que aparecerá en la cabecera de la receta.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="grid gap-4">
+        <CardContent className="grid gap-6">
             <div className="grid gap-2">
               <Label htmlFor="doctor_name">Nombre Completo</Label>
               <Input id="doctor_name" placeholder="Dr. Juan Pérez" value={settings.doctor_name || ''} onChange={handleInputChange}/>
@@ -200,9 +190,15 @@ export default function SettingsPage() {
                 <Input id="specialty" placeholder="Cardiología" value={settings.specialty || ''} onChange={handleInputChange}/>
               </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="address">Domicilio del Consultorio</Label>
-              <Input id="address" placeholder="Av. Siempre Viva 742" value={settings.address || ''} onChange={handleInputChange}/>
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                    <Label htmlFor="clinic_name">Nombre de la Clínica/Hospital</Label>
+                    <Input id="clinic_name" placeholder="Clínica del Sol" value={settings.clinic_name || ''} onChange={handleInputChange}/>
+                </div>
+                <div className="grid gap-2">
+                    <Label htmlFor="address">Domicilio del Consultorio</Label>
+                    <Input id="address" placeholder="Av. Siempre Viva 742" value={settings.address || ''} onChange={handleInputChange}/>
+                </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
@@ -214,86 +210,89 @@ export default function SettingsPage() {
                 <Input id="email" type="email" placeholder="dr.juan@mediscript.pro" value={settings.email || ''} onChange={handleInputChange}/>
               </div>
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="signature">Firma Digital</Label>
-              <div className="w-full h-48 border rounded-md bg-slate-100">
-                <SignatureCanvas 
-                  ref={sigCanvas}
-                  penColor='black'
-                  canvasProps={{className: 'w-full h-full'}} 
-                />
-              </div>
-               <div className="flex justify-between items-start">
-                 <Button variant="outline" size="sm" onClick={clearSignature} className="w-fit">Limpiar Firma</Button>
-                 {settings.signature_url && (
-                    <div className="mt-2 text-right">
-                        <p className="text-xs font-medium text-muted-foreground">Firma actual:</p>
-                        <Image src={settings.signature_url} alt="Firma Guardada" width={100} height={50} className="bg-slate-200 rounded p-1"/>
-                    </div>
-                  )}
-               </div>
-               <p className="text-xs text-muted-foreground">
-                  Dibuje en el recuadro para crear una nueva firma. Se guardará al hacer clic en "Guardar Cambios".
-               </p>
-            </div>
-          </div>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Datos Institucionales y de Impresión</CardTitle>
+          <CardTitle>Personalización de Receta</CardTitle>
           <CardDescription>
-            Personalice el aspecto de sus recetas con logos y marcos.
+            Personalice el aspecto de sus recetas con logos, firmas, marcos y plantillas avanzadas.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="clinic_name">Nombre de la Clínica/Hospital</Label>
-              <Input id="clinic_name" placeholder="Clínica del Sol" value={settings.clinic_name || ''} onChange={handleInputChange}/>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="logo">Logotipo</Label>
-              <Input id="logo" type="file" accept="image/*" ref={logoInputRef} />
-              {settings.logo_url && (
-                <div className="mt-2">
-                    <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
-                    <Image src={settings.logo_url} alt="Logo actual" width={100} height={100} className="bg-slate-200 rounded p-1"/>
+        <CardContent className="grid gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                 <div className="grid gap-2">
+                    <Label>Firma Digital</Label>
+                    <div className="w-full h-40 border rounded-md bg-slate-100">
+                        <SignatureCanvas 
+                        ref={sigCanvas}
+                        penColor='black'
+                        canvasProps={{className: 'w-full h-full'}} 
+                        />
+                    </div>
+                    <div className="flex justify-between items-start">
+                        <Button variant="outline" size="sm" onClick={clearSignature} className="w-fit">Limpiar</Button>
+                        {settings.signature_url && (
+                            <div className="text-right">
+                                <p className="text-xs font-medium text-muted-foreground">Firma actual:</p>
+                                <Image src={settings.signature_url} alt="Firma Guardada" width={80} height={40} className="bg-slate-200 rounded p-1"/>
+                            </div>
+                        )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        Dibuje en el recuadro para crear una nueva firma.
+                    </p>
                 </div>
-               )}
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="frame">Imagen de Marco para PDF</Label>
-              <Input id="frame" type="file" accept="image/png, image/jpeg" ref={frameInputRef} />
-              {settings.frame_url && (
-                <div className="mt-2">
-                    <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
-                    <Image src={settings.frame_url} alt="Marco actual" width={100} height={129} className="bg-slate-200 rounded p-1 border"/>
-                </div>
-               )}
-            </div>
-             <div className="grid gap-2">
-              <Label htmlFor="layout">Diseño de Página</Label>
-              <Select onValueChange={handleSelectChange} value={settings.page_layout || 'full'}>
-                <SelectTrigger id="layout">
-                  <SelectValue placeholder="Seleccione un diseño" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="half">Media Página</SelectItem>
-                  <SelectItem value="full">Página Completa</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      <div className="flex justify-end">
-        <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving ? 'Guardando...' : 'Guardar Cambios'}
-        </Button>
-      </div>
+                <div className="grid gap-6">
+                    <div className="grid gap-2">
+                        <Label htmlFor="logo">Logotipo</Label>
+                        <Input id="logo" type="file" accept="image/png, image/jpeg" ref={logoInputRef} />
+                        {settings.logo_url && (
+                            <div className="mt-2">
+                                <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
+                                <Image src={settings.logo_url} alt="Logo actual" width={80} height={80} className="bg-slate-200 rounded p-1"/>
+                            </div>
+                        )}
+                    </div>
+                     <div className="grid gap-2">
+                        <Label htmlFor="frame">Marco de Página Completa (Opcional)</Label>
+                        <Input id="frame" type="file" accept="image/png, image/jpeg" ref={frameInputRef}/>
+                         {settings.frame_url && (
+                            <div className="mt-2">
+                                <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
+                                <Image src={settings.frame_url} alt="Marco actual" width={100} height={141} className="bg-slate-200 rounded p-1 border"/>
+                            </div>
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                            Suba una imagen PNG con transparencias para obtener mejores resultados.
+                        </p>
+                     </div>
+                </div>
+            </div>
+             <Separator className="my-2"/>
+             <Link href="/settings/layout" className="block">
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/40 hover:bg-muted/80 transition-colors">
+                    <div>
+                        <h4 className="font-semibold text-lg">Editor de Plantillas Avanzado</h4>
+                        <p className="text-sm text-muted-foreground">
+                            Personalice fuentes, colores y la disposición de elementos.
+                        </p>
+                    </div>
+                    <ChevronRight className="h-6 w-6 text-muted-foreground" />
+                </div>
+            </Link>
+        </CardContent>
+        <CardFooter className="border-t px-6 py-4">
+            <div className="flex w-full justify-end">
+                <Button onClick={handleSave} disabled={isSaving}>
+                    {isSaving ? 'Guardando...' : 'Guardar Cambios'}
+                </Button>
+            </div>
+        </CardFooter>
+      </Card>
     </div>
   );
 }
+
