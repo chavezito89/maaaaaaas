@@ -336,6 +336,14 @@ export default function PrintPage() {
   const { prescription, settings } = data;
   const layout = settings.page_layout || 'full'; // Default to full page
   const isHalfPage = layout === 'half';
+  
+  const printableAreaStyle: React.CSSProperties = {
+    ...(settings.frame_url && {
+      backgroundImage: `url(${settings.frame_url})`,
+      backgroundSize: '100% 100%',
+      backgroundRepeat: 'no-repeat',
+    }),
+  };
 
   return (
     <div className="bg-gray-100 min-h-screen p-4 sm:p-8">
@@ -345,8 +353,11 @@ export default function PrintPage() {
             {loading ? 'Generando...' : <><Printer className="mr-2 h-4 w-4" />Descargar PDF</>}
           </Button>
         </div>
-      <div id="printable-area" className={`bg-white shadow-lg max-w-4xl mx-auto print:shadow-none print:m-0`}>
-        {/* The printable area is now just a container for preview, the PDF is generated programmatically */}
+      <div 
+        id="printable-area" 
+        style={printableAreaStyle}
+        className={`bg-white shadow-lg max-w-4xl mx-auto print:shadow-none print:m-0`}
+      >
         <div className={`p-8 font-sans ${isHalfPage ? 'h-[5.5in] flex flex-col justify-end' : ''}`}>
            <header className="flex justify-between items-start mb-8">
                <div className="text-left w-1/2">
