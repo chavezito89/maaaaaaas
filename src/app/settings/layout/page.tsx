@@ -54,7 +54,7 @@ export default function LayoutEditorPage() {
         setSelectedFrameUrl(settings.frame_url);
       }
 
-    } catch (error: any) {
+    } catch (error: any) => {
       console.error("Error fetching data:", error);
       toast({
         title: "Error",
@@ -141,5 +141,3 @@ export default function LayoutEditorPage() {
     </Card>
   );
 }
-
-    
