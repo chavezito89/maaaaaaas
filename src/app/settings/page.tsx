@@ -42,8 +42,6 @@ interface Settings {
 export default function SettingsPage() {
   const { toast } = useToast();
   const [settings, setSettings] = React.useState<Settings>({});
-  const [logoFile, setLogoFile] = React.useState<File | null>(null);
-  const [frameFile, setFrameFile] = React.useState<File | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
   const sigCanvas = React.useRef<SignatureCanvas>(null);
@@ -76,24 +74,12 @@ export default function SettingsPage() {
   const handleSelectChange = (value: string) => {
     setSettings((prev) => ({ ...prev, page_layout: value }));
   };
-
-  const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-     if (e.target.files) {
-      setLogoFile(e.target.files[0]);
-    }
-  };
-
-  const handleFrameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setFrameFile(e.target.files[0]);
-    }
-  };
   
   const clearSignature = () => {
     sigCanvas.current?.clear();
   }
 
-  const uploadFile = async (file: File | Blob, folder: string, fileName: string) => {
+  const uploadFile = async (file: Blob, folder: string, fileName: string) => {
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
     
@@ -127,17 +113,7 @@ export default function SettingsPage() {
         const signature_url = await uploadFile(blob, 'signatures', 'signature.png');
         updatedSettingsData.signature_url = signature_url;
       }
-
-      if (logoFile) {
-        const logo_url = await uploadFile(logoFile, 'logos', logoFile.name);
-        updatedSettingsData.logo_url = logo_url;
-      }
       
-      if (frameFile) {
-        const frame_url = await uploadFile(frameFile, 'frames', frameFile.name);
-        updatedSettingsData.frame_url = frame_url;
-      }
-
       const finalSettings = {
         ...updatedSettingsData,
         id: 1, 
@@ -160,8 +136,6 @@ export default function SettingsPage() {
       }
 
       setSettings(finalSettings);
-      setLogoFile(null);
-      setFrameFile(null);
       if (sigCanvas.current) {
         sigCanvas.current.clear();
       }
@@ -241,6 +215,9 @@ export default function SettingsPage() {
                     </div>
                   )}
                </div>
+               <p className="text-xs text-muted-foreground">
+                  Para guardar la firma, dibújela arriba y presione "Guardar Cambios". La firma se subirá y la URL se guardará.
+               </p>
             </div>
           </div>
         </CardContent>
@@ -248,9 +225,9 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Datos Institucionales</CardTitle>
+          <CardTitle>Datos Institucionales y de Impresión</CardTitle>
           <CardDescription>
-            Información opcional de la clínica u hospital.
+            Personalice el aspecto de sus recetas con logos y marcos.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -260,10 +237,10 @@ export default function SettingsPage() {
               <Input id="clinic_name" placeholder="Clínica del Sol" value={settings.clinic_name || ''} onChange={handleInputChange}/>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="logo">Logotipo Oficial</Label>
-              <Input id="logo" type="file" onChange={handleLogoChange} accept="image/*" />
+              <Label htmlFor="logo_url">URL del Logotipo</Label>
+              <Input id="logo_url" placeholder="https://..." value={settings.logo_url || ''} onChange={handleInputChange} />
               <p className="text-xs text-muted-foreground">
-                Se recomienda un archivo .png con fondo transparente.
+                Suba el logo a Supabase Storage y pegue la URL pública aquí.
               </p>
               {settings.logo_url && (
                 <div className="mt-2">
@@ -272,20 +249,20 @@ export default function SettingsPage() {
                 </div>
                )}
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Configuración de Impresión</CardTitle>
-          <CardDescription>
-            Ajuste el formato de las recetas impresas.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4">
             <div className="grid gap-2">
+              <Label htmlFor="frame_url">URL de la Imagen de Marco para PDF</Label>
+              <Input id="frame_url" placeholder="https://..." value={settings.frame_url || ''} onChange={handleInputChange}/>
+               <p className="text-xs text-muted-foreground">
+                Suba el marco a Supabase Storage y pegue la URL pública aquí.
+              </p>
+              {settings.frame_url && (
+                <div className="mt-2">
+                    <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
+                    <Image src={settings.frame_url} alt="Marco actual" width={100} height={129} className="bg-slate-200 rounded p-1 border"/>
+                </div>
+               )}
+            </div>
+             <div className="grid gap-2">
               <Label htmlFor="layout">Diseño de Página</Label>
               <Select onValueChange={handleSelectChange} value={settings.page_layout || 'full'}>
                 <SelectTrigger id="layout">
@@ -294,22 +271,8 @@ export default function SettingsPage() {
                 <SelectContent>
                   <SelectItem value="half">Media Página</SelectItem>
                   <SelectItem value="full">Página Completa</SelectItem>
-                  <SelectItem value="custom">Personalizado (Próximamente)</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="frame">Imagen de Marco para PDF</Label>
-              <Input id="frame" type="file" onChange={handleFrameChange} accept="image/png, image/jpeg" />
-              <p className="text-xs text-muted-foreground">
-                Se recomienda una imagen PNG con transparencias del tamaño de una hoja carta (aprox. 816x1056 px).
-              </p>
-              {settings.frame_url && (
-                <div className="mt-2">
-                    <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
-                    <Image src={settings.frame_url} alt="Marco actual" width={100} height={129} className="bg-slate-200 rounded p-1 border"/>
-                </div>
-               )}
             </div>
           </div>
         </CardContent>
