@@ -45,6 +45,8 @@ export default function SettingsPage() {
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
   const sigCanvas = React.useRef<SignatureCanvas>(null);
+  const logoInputRef = React.useRef<HTMLInputElement>(null);
+  const frameInputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
     const fetchSettings = async () => {
@@ -79,11 +81,12 @@ export default function SettingsPage() {
     sigCanvas.current?.clear();
   }
 
-  const uploadFile = async (file: Blob, folder: string, fileName: string) => {
+  const uploadFile = async (file: File, folder: string) => {
+    const fileName = file.name;
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
     
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
       .from("assets")
       .upload(filePath, file, {
         cacheControl: "3600",
@@ -96,7 +99,7 @@ export default function SettingsPage() {
 
     const { data: publicUrlData } = supabase.storage
       .from("assets")
-      .getPublicUrl(data.path);
+      .getPublicUrl(filePath);
 
     return publicUrlData.publicUrl;
   };
@@ -106,12 +109,28 @@ export default function SettingsPage() {
     try {
       let updatedSettingsData = { ...settings };
 
+      // Handle Signature Upload
       if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
         const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
         const response = await fetch(signatureImage);
         const blob = await response.blob();
-        const signature_url = await uploadFile(blob, 'signatures', 'signature.png');
+        const file = new File([blob], 'signature.png', { type: 'image/png' });
+        const signature_url = await uploadFile(file, 'signatures');
         updatedSettingsData.signature_url = signature_url;
+      }
+      
+      // Handle Logo Upload
+      if (logoInputRef.current?.files?.[0]) {
+        const logoFile = logoInputRef.current.files[0];
+        const logo_url = await uploadFile(logoFile, 'logos');
+        updatedSettingsData.logo_url = logo_url;
+      }
+
+      // Handle Frame Upload
+      if (frameInputRef.current?.files?.[0]) {
+        const frameFile = frameInputRef.current.files[0];
+        const frame_url = await uploadFile(frameFile, 'frames');
+        updatedSettingsData.frame_url = frame_url;
       }
       
       const finalSettings = {
@@ -126,13 +145,11 @@ export default function SettingsPage() {
         .select()
         .single();
     
-      if (error && error.code !== 'PGRST116') { // Ignore 'PGRST116' (row not found)
-        throw error;
-      }
-      
-      if (!data) {
+      if (error && error.code === 'PGRST116') { // Row not found, so insert it
           const { error: insertError } = await supabase.from('settings').insert(finalSettings);
           if (insertError) throw insertError;
+      } else if (error) {
+        throw error;
       }
 
       setSettings(finalSettings);
@@ -216,7 +233,7 @@ export default function SettingsPage() {
                   )}
                </div>
                <p className="text-xs text-muted-foreground">
-                  Para guardar la firma, dibújela arriba y presione "Guardar Cambios". La firma se subirá y la URL se guardará.
+                  Dibuje en el recuadro para crear una nueva firma. Se guardará al hacer clic en "Guardar Cambios".
                </p>
             </div>
           </div>
@@ -237,11 +254,8 @@ export default function SettingsPage() {
               <Input id="clinic_name" placeholder="Clínica del Sol" value={settings.clinic_name || ''} onChange={handleInputChange}/>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="logo_url">URL del Logotipo</Label>
-              <Input id="logo_url" placeholder="https://..." value={settings.logo_url || ''} onChange={handleInputChange} />
-              <p className="text-xs text-muted-foreground">
-                Suba el logo a Supabase Storage y pegue la URL pública aquí.
-              </p>
+              <Label htmlFor="logo">Logotipo</Label>
+              <Input id="logo" type="file" accept="image/*" ref={logoInputRef} />
               {settings.logo_url && (
                 <div className="mt-2">
                     <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
@@ -250,11 +264,8 @@ export default function SettingsPage() {
                )}
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="frame_url">URL de la Imagen de Marco para PDF</Label>
-              <Input id="frame_url" placeholder="https://..." value={settings.frame_url || ''} onChange={handleInputChange}/>
-               <p className="text-xs text-muted-foreground">
-                Suba el marco a Supabase Storage y pegue la URL pública aquí.
-              </p>
+              <Label htmlFor="frame">Imagen de Marco para PDF</Label>
+              <Input id="frame" type="file" accept="image/png, image/jpeg" ref={frameInputRef} />
               {settings.frame_url && (
                 <div className="mt-2">
                     <p className="text-xs font-medium text-muted-foreground">Marco actual:</p>
