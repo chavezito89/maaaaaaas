@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-interface GlobalFrame {
+interface GlobalAsset {
   id: number;
   name: string;
   url: string;
@@ -25,7 +25,7 @@ interface GlobalFrame {
 
 export default function LayoutEditorPage() {
   const { toast } = useToast();
-  const [frames, setFrames] = React.useState<GlobalFrame[]>([]);
+  const [frames, setFrames] = React.useState<GlobalAsset[]>([]);
   const [selectedFrameUrl, setSelectedFrameUrl] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -33,10 +33,11 @@ export default function LayoutEditorPage() {
   const fetchFramesAndSettings = async () => {
     setLoading(true);
     try {
-      // Fetch global frames from the new table
+      // Fetch global frames from the new table, filtering by category
       const { data: framesData, error: framesError } = await supabase
-        .from("global_frames")
-        .select("*");
+        .from("global_assets")
+        .select("*")
+        .eq("category", "frame_full");
 
       if (framesError) throw framesError;
       setFrames(framesData || []);
@@ -107,7 +108,7 @@ export default function LayoutEditorPage() {
         ) : frames.length === 0 ? (
             <div className="text-center py-16 border-2 border-dashed rounded-lg">
                 <p className="text-muted-foreground">No hay marcos disponibles en la librería global.</p>
-                <p className="text-sm text-muted-foreground mt-2">Un administrador necesita agregar marcos primero.</p>
+                <p className="text-sm text-muted-foreground mt-2">Un administrador necesita agregar marcos desde la página de Administración.</p>
             </div>
         ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
@@ -140,3 +141,5 @@ export default function LayoutEditorPage() {
     </Card>
   );
 }
+
+    

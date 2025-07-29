@@ -29,33 +29,36 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 
-interface GlobalFrame {
+interface GlobalAsset {
   id: number;
   name: string;
   url: string;
+  category: string;
 }
 
 export default function AdminPage() {
   const { toast } = useToast();
-  const [frames, setFrames] = React.useState<GlobalFrame[]>([]);
+  const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [isUploading, setIsUploading] = React.useState(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-  const fetchFrames = async () => {
+  const fetchAssets = async () => {
     setLoading(true);
     try {
+      // For now, we only fetch full frames on the admin page
       const { data, error } = await supabase
-        .from("global_frames")
+        .from("global_assets")
         .select("*")
+        .eq('category', 'frame_full')
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setFrames(data || []);
+      setAssets(data || []);
     } catch (error: any) {
       toast({
         title: "Error",
-        description: "No se pudieron cargar los marcos globales. " + error.message,
+        description: "No se pudieron cargar los recursos. " + error.message,
         variant: "destructive",
       });
     } finally {
@@ -64,7 +67,7 @@ export default function AdminPage() {
   };
 
   React.useEffect(() => {
-    fetchFrames();
+    fetchAssets();
   }, []);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,7 +77,7 @@ export default function AdminPage() {
     try {
       setIsUploading(true);
       const fileName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
-      const filePath = `global-frames/${Date.now()}_${fileName}`;
+      const filePath = `global/frames/${Date.now()}_${fileName}`;
 
       // 1. Upload to storage
       const { error: uploadError } = await supabase.storage
@@ -90,15 +93,15 @@ export default function AdminPage() {
         
       const url = publicUrlData.publicUrl;
 
-      // 3. Insert into DB
+      // 3. Insert into DB into the new table
       const { error: dbError } = await supabase
-        .from("global_frames")
-        .insert({ name: fileName, url: url });
+        .from("global_assets")
+        .insert({ name: fileName, url: url, category: 'frame_full' });
       
       if (dbError) throw dbError;
 
-      toast({ title: "Éxito", description: "Marco subido y registrado correctamente." });
-      await fetchFrames(); // Refresh frame list
+      toast({ title: "Éxito", description: "Recurso subido y registrado correctamente." });
+      await fetchAssets(); // Refresh asset list
 
     } catch (error: any) {
       toast({ title: "Error al subir", description: error.message, variant: "destructive" });
@@ -108,17 +111,17 @@ export default function AdminPage() {
     }
   };
   
-  const handleDeleteFrame = async (frame: GlobalFrame) => {
+  const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
         // Extract file path from URL
-        const urlParts = frame.url.split('/');
-        const filePath = `global-frames/${urlParts[urlParts.length - 1]}`;
+        const urlPath = new URL(asset.url).pathname;
+        const filePath = urlPath.substring(urlPath.indexOf('/assets/') + '/assets/'.length);
 
         // 1. Delete from DB
         const { error: dbError } = await supabase
-            .from('global_frames')
+            .from('global_assets')
             .delete()
-            .eq('id', frame.id);
+            .eq('id', asset.id);
         if (dbError) throw dbError;
 
         // 2. Delete from Storage
@@ -127,8 +130,8 @@ export default function AdminPage() {
             .remove([filePath]);
         if (storageError) throw storageError;
 
-        toast({ title: 'Eliminado', description: 'El marco ha sido eliminado.' });
-        setFrames(frames.filter(f => f.id !== frame.id));
+        toast({ title: 'Eliminado', description: 'El recurso ha sido eliminado.' });
+        setAssets(assets.filter(a => a.id !== asset.id));
 
     } catch (error: any) {
         toast({ title: "Error al eliminar", description: error.message, variant: "destructive" });
@@ -141,7 +144,7 @@ export default function AdminPage() {
         <CardHeader>
             <div className="flex justify-between items-start">
                 <div>
-                    <CardTitle>Administrar Marcos Globales</CardTitle>
+                    <CardTitle>Administrar Marcos de Página Completa</CardTitle>
                     <CardDescription>
                     Sube, visualiza y elimina los marcos disponibles para todos los usuarios.
                     </CardDescription>
@@ -164,27 +167,27 @@ export default function AdminPage() {
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.414] w-full" />)}
                 </div>
-            ) : frames.length === 0 ? (
+            ) : assets.length === 0 ? (
                 <div className="text-center py-16 border-2 border-dashed rounded-lg">
                     <p className="text-muted-foreground">No hay marcos globales.</p>
                     <p className="text-sm text-muted-foreground mt-2">Haz clic en "Subir Nuevo Marco" para agregar el primero.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                {frames.map((frame) => (
+                {assets.map((asset) => (
                 <div
-                    key={frame.id}
+                    key={asset.id}
                     className="relative border rounded-lg group overflow-hidden"
                 >
                     <Image
-                    src={frame.url}
-                    alt={frame.name}
+                    src={asset.url}
+                    alt={asset.name}
                     width={200}
                     height={282}
                     className="object-cover w-full h-full"
                     />
                     <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white p-2 text-xs truncate transition-opacity duration-300 opacity-0 group-hover:opacity-100">
-                        {frame.name}
+                        {asset.name}
                     </div>
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -196,12 +199,12 @@ export default function AdminPage() {
                             <AlertDialogHeader>
                             <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Esta acción no se puede deshacer. Esto eliminará permanentemente el marco de la base de datos y del almacenamiento.
+                                Esta acción no se puede deshacer. Esto eliminará permanentemente el recurso de la base de datos y del almacenamiento.
                             </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDeleteFrame(frame)}>Eliminar</AlertDialogAction>
+                            <AlertDialogAction onClick={() => handleDeleteAsset(asset)}>Eliminar</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>
@@ -212,10 +215,12 @@ export default function AdminPage() {
         </CardContent>
         <CardFooter>
             <p className="text-xs text-muted-foreground">
-                Total de marcos: {frames.length}
+                Total de marcos: {assets.length}
             </p>
         </CardFooter>
         </Card>
     </div>
   );
 }
+
+    
