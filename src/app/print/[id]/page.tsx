@@ -6,6 +6,8 @@ import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
@@ -67,7 +69,6 @@ export default function PrintPage() {
       try {
         setLoading(true);
 
-        // Fetch prescription details including items
         const { data: prescriptionData, error: prescriptionError } = await supabase
           .from('prescriptions')
           .select(
@@ -85,7 +86,6 @@ export default function PrintPage() {
 
         if (prescriptionError) throw new Error(`Error al buscar la receta: ${prescriptionError.message}`);
         
-        // Fetch settings
         const { data: settingsData, error: settingsError } = await supabase
           .from('settings')
           .select('*')
@@ -111,8 +111,151 @@ export default function PrintPage() {
     fetchPrescriptionData();
   }, [id]);
 
-  const handlePrint = () => {
-    window.print();
+  const fetchImageAsBase64 = async (url: string): Promise<string> => {
+    const response = await fetch(url);
+    const blob = await response.blob();
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+  };
+
+  const generatePdf = async () => {
+    if (!data) return;
+    const { prescription, settings } = data;
+    const isHalfPage = settings.page_layout === 'half';
+
+    const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'pt',
+        format: 'letter' // 612 x 792 pts
+    });
+
+    const docWidth = doc.internal.pageSize.getWidth();
+    const docHeight = doc.internal.pageSize.getHeight();
+    const margin = 40;
+    
+    let cursorY = margin;
+    
+    if (isHalfPage) {
+        cursorY = docHeight / 2;
+    }
+
+    // --- HEADER ---
+    try {
+        if (settings.logo_url) {
+            const logoBase64 = await fetchImageAsBase64(settings.logo_url);
+            doc.addImage(logoBase64, 'PNG', margin, cursorY, 80, 80);
+        }
+    } catch(e) {
+        console.error("Error loading logo for PDF", e);
+    }
+
+    const headerX = docWidth - margin;
+    doc.setFontSize(16);
+    doc.setFont('helvetica', 'bold');
+    doc.text(settings.doctor_name || 'Dr. Nombre Apellido', headerX, cursorY + 15, { align: 'right' });
+
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'normal');
+    let headerCursorY = cursorY + 30;
+    const headerLines = [
+        settings.specialty || 'Especialidad',
+        `Céd. Prof. ${settings.professional_id || '0000000'}`,
+        settings.address || 'Dirección del consultorio',
+        `Tel: ${settings.phone || ''} | Email: ${settings.email || ''}`
+    ];
+    headerLines.forEach(line => {
+        if(line) {
+            doc.text(line, headerX, headerCursorY, { align: 'right' });
+            headerCursorY += 12;
+        }
+    });
+
+    cursorY = Math.max(cursorY + 100, headerCursorY); // Move cursor below header
+    doc.setDrawColor(200);
+    doc.line(margin, cursorY, docWidth - margin, cursorY);
+    cursorY += 20;
+
+    // --- PATIENT INFO ---
+    autoTable(doc, {
+      startY: cursorY,
+      body: [
+        [
+            { content: `Paciente: ${prescription.patient_details.name}`, styles: { fontStyle: 'bold' } },
+            `Edad: ${prescription.patient_details.age} años`,
+            `Peso: ${prescription.patient_details.weight} kg`,
+        ],
+        [
+            `Folio: RX-${String(prescription.id).padStart(6, '0')}`,
+            `Sexo: ${prescription.patient_details.sex}`,
+            `Fecha: ${format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}`
+        ]
+      ],
+      theme: 'plain',
+      styles: { fontSize: 10, cellPadding: 2 },
+      columnStyles: { 0: { cellWidth: 250 } },
+    });
+
+    cursorY = (doc as any).lastAutoTable.finalY + 20;
+    doc.line(margin, cursorY, docWidth - margin, cursorY);
+    cursorY += 25;
+
+    // --- MEDICATIONS ---
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('Rx.', margin, cursorY);
+    cursorY += 15;
+    
+    const medicationBody = prescription.prescription_items.map((item, index) => {
+        const med = item.medication_details;
+        const mainLine = `${index + 1}. ${med.name} ${med.commercialName ? `(${med.commercialName})` : ''} - ${med.dosage}`;
+        const detailsLine = `   Vía: ${med.route}  |  Frecuencia: ${med.frequency}  |  Duración: ${med.duration}`;
+        const indicationsLine = med.indications ? `   Indicaciones: ${med.indications}` : '';
+        return [mainLine, detailsLine, indicationsLine].filter(Boolean).join('\n');
+    });
+
+    autoTable(doc, {
+        startY: cursorY,
+        body: medicationBody.map(row => [row]),
+        theme: 'plain',
+        styles: { fontSize: 10, cellPadding: { top: 5, bottom: 5, left: 15 }, halign: 'left' },
+        didParseCell: (data) => {
+            if (data.section === 'body') {
+                const text = data.cell.text[0];
+                if (text.match(/^\d+\./)) { // Check if it's the main line
+                    data.cell.styles.fontStyle = 'bold';
+                    data.cell.styles.fontSize = 11;
+                } else {
+                     data.cell.styles.textColor = '#4A5568';
+                }
+            }
+        },
+    });
+
+    cursorY = (doc as any).lastAutoTable.finalY;
+
+    // --- SIGNATURE ---
+    const signatureY = isHalfPage ? docHeight - 100 : Math.max(cursorY + 80, docHeight - 140);
+    try {
+        if (settings.signature_url) {
+            const sigBase64 = await fetchImageAsBase64(settings.signature_url);
+            doc.addImage(sigBase64, 'PNG', docWidth / 2 - 75, signatureY, 150, 60);
+        }
+    } catch(e) {
+        console.error("Error loading signature for PDF", e);
+    }
+    
+    const signatureLineY = signatureY + 70;
+    doc.line(docWidth/2 - 100, signatureLineY, docWidth/2 + 100, signatureLineY);
+    doc.setFontSize(9);
+    doc.text('Firma del Médico', docWidth / 2, signatureLineY + 12, { align: 'center' });
+    doc.text(settings.doctor_name || '', docWidth/2, signatureLineY + 24, {align: 'center'});
+
+
+    doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
   };
 
   if (loading) {
@@ -135,16 +278,14 @@ export default function PrintPage() {
     <div className="bg-gray-100 min-h-screen p-4 sm:p-8">
        <div className="max-w-4xl mx-auto mb-4 flex justify-end items-center gap-4 print:hidden">
           <p className="text-sm text-muted-foreground">Layout: <span className="font-semibold">{isHalfPage ? 'Media Página' : 'Página Completa'}</span></p>
-          <Button onClick={handlePrint}>
-            <Printer className="mr-2 h-4 w-4" />
-            Imprimir Receta
+          <Button onClick={generatePdf} disabled={loading}>
+            {loading ? 'Generando...' : <><Printer className="mr-2 h-4 w-4" />Descargar PDF</>}
           </Button>
         </div>
       <div id="printable-area" className={`bg-white shadow-lg max-w-4xl mx-auto ${isHalfPage ? 'h-[5.5in]' : ''} print:shadow-none print:m-0`}>
-        <div className={`p-8 font-sans ${isHalfPage ? 'h-full flex flex-col justify-end' : ''}`}>
+        <div className={`p-8 font-sans ${isHalfPage ? 'h-full flex flex-col' : ''}`}>
            <div className="flex-grow">
-                {isHalfPage && <div className="h-1/2 w-full"></div>}
-                 {/* Header */}
+                {isHalfPage && <div className="h-[calc(50%-1rem)] w-full"></div>}
                 <header className="flex justify-between items-start mb-8">
                     <div className="text-left">
                         {settings.logo_url && (
@@ -163,7 +304,6 @@ export default function PrintPage() {
 
                 <Separator className="my-6 border-gray-300" />
                 
-                {/* Patient Info */}
                 <div className="grid grid-cols-3 gap-4 text-sm mb-6">
                     <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
                     <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
@@ -177,7 +317,6 @@ export default function PrintPage() {
 
                 <Separator className="my-6 border-gray-300" />
 
-                {/* Medications */}
                 <div className="space-y-4">
                     <h3 className="font-bold text-lg mb-2">Rx.</h3>
                     {prescription.prescription_items.map((item, index) => (
@@ -202,7 +341,6 @@ export default function PrintPage() {
                     ))}
                 </div>
 
-                {/* Footer / Signature */}
                 <footer className="mt-24 text-center">
                     {settings.signature_url ? (
                     <Image
@@ -222,29 +360,6 @@ export default function PrintPage() {
            </div>
         </div>
       </div>
-      <style jsx global>{`
-        @media print {
-          body * {
-            visibility: hidden;
-          }
-          #printable-area, #printable-area * {
-            visibility: visible;
-          }
-          #printable-area {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            margin: 0;
-            padding: 0;
-          }
-          @page {
-            size: letter;
-            margin: 0.5in;
-          }
-        }
-      `}</style>
     </div>
   );
 }
