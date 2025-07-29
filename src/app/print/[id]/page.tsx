@@ -139,15 +139,16 @@ export default function PrintPage() {
     
     let cursorY = margin;
     
+    // If half page, start everything at the vertical midpoint
     if (isHalfPage) {
-        cursorY = docHeight / 2;
+        cursorY = docHeight / 2 + 20;
     }
 
     // --- HEADER ---
     try {
         if (settings.logo_url) {
             const logoBase64 = await fetchImageAsBase64(settings.logo_url);
-            doc.addImage(logoBase64, 'PNG', margin, cursorY, 80, 80);
+            doc.addImage(logoBase64, 'PNG', margin, cursorY, 60, 60);
         }
     } catch(e) {
         console.error("Error loading logo for PDF", e);
@@ -168,19 +169,19 @@ export default function PrintPage() {
         `Tel: ${settings.phone || ''} | Email: ${settings.email || ''}`
     ];
     headerLines.forEach(line => {
-        if(line) {
+        if(line && line.trim() !== '| Email:') {
             doc.text(line, headerX, headerCursorY, { align: 'right' });
             headerCursorY += 12;
         }
     });
 
-    cursorY = Math.max(cursorY + 100, headerCursorY); // Move cursor below header
-    doc.setDrawColor(200);
+    cursorY = Math.max(cursorY + 80, headerCursorY);
+    doc.setDrawColor(220, 220, 220); // Light gray line
     doc.line(margin, cursorY, docWidth - margin, cursorY);
     cursorY += 20;
 
     // --- PATIENT INFO ---
-    autoTable(doc, {
+     autoTable(doc, {
       startY: cursorY,
       body: [
         [
@@ -195,11 +196,11 @@ export default function PrintPage() {
         ]
       ],
       theme: 'plain',
-      styles: { fontSize: 10, cellPadding: 2 },
+      styles: { fontSize: 9, cellPadding: 2 },
       columnStyles: { 0: { cellWidth: 250 } },
     });
 
-    cursorY = (doc as any).lastAutoTable.finalY + 20;
+    cursorY = (doc as any).lastAutoTable.finalY + 10;
     doc.line(margin, cursorY, docWidth - margin, cursorY);
     cursorY += 25;
 
@@ -221,38 +222,46 @@ export default function PrintPage() {
         startY: cursorY,
         body: medicationBody.map(row => [row]),
         theme: 'plain',
-        styles: { fontSize: 10, cellPadding: { top: 5, bottom: 5, left: 15 }, halign: 'left' },
+        styles: { fontSize: 10, cellPadding: { top: 6, bottom: 6, left: 5 }, halign: 'left' },
         didParseCell: (data) => {
-            if (data.section === 'body') {
-                const text = data.cell.text[0];
-                if (text.match(/^\d+\./)) { // Check if it's the main line
+             // Separate styling for different lines within a cell
+            if (data.section === 'body' && data.cell.text) {
+                const lines = data.cell.text[0].split('\n');
+                if (lines[0] && lines[0].match(/^\d+\./)) { // Check if it's the main line
                     data.cell.styles.fontStyle = 'bold';
                     data.cell.styles.fontSize = 11;
-                } else {
-                     data.cell.styles.textColor = '#4A5568';
                 }
             }
         },
+        willDrawCell: (data) => {
+            if (data.section === 'body') {
+                doc.setDrawColor(240, 240, 240); // Lighter gray for dashed line
+                doc.setLineDash([2, 2], 0);
+                doc.line(data.cell.x, data.cell.y + data.cell.height, data.cell.x + data.cell.width, data.cell.y + data.cell.height);
+                doc.setLineDash([], 0);
+            }
+        }
     });
 
     cursorY = (doc as any).lastAutoTable.finalY;
 
     // --- SIGNATURE ---
-    const signatureY = isHalfPage ? docHeight - 100 : Math.max(cursorY + 80, docHeight - 140);
+    const signatureY = isHalfPage ? docHeight - 100 : Math.max(cursorY + 60, docHeight - 120);
     try {
         if (settings.signature_url) {
             const sigBase64 = await fetchImageAsBase64(settings.signature_url);
-            doc.addImage(sigBase64, 'PNG', docWidth / 2 - 75, signatureY, 150, 60);
+            doc.addImage(sigBase64, 'PNG', docWidth / 2 - 75, signatureY - 10, 150, 60, undefined, 'FAST');
         }
     } catch(e) {
         console.error("Error loading signature for PDF", e);
     }
     
-    const signatureLineY = signatureY + 70;
+    const signatureLineY = signatureY + 60;
+    doc.setDrawColor(150, 150, 150); // Darker gray for signature line
     doc.line(docWidth/2 - 100, signatureLineY, docWidth/2 + 100, signatureLineY);
     doc.setFontSize(9);
-    doc.text('Firma del Médico', docWidth / 2, signatureLineY + 12, { align: 'center' });
-    doc.text(settings.doctor_name || '', docWidth/2, signatureLineY + 24, {align: 'center'});
+    doc.setFont('helvetica', 'normal');
+    doc.text(settings.doctor_name || 'Firma del Médico', docWidth / 2, signatureLineY + 12, { align: 'center' });
 
 
     doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
@@ -282,84 +291,84 @@ export default function PrintPage() {
             {loading ? 'Generando...' : <><Printer className="mr-2 h-4 w-4" />Descargar PDF</>}
           </Button>
         </div>
-      <div id="printable-area" className={`bg-white shadow-lg max-w-4xl mx-auto ${isHalfPage ? 'h-[5.5in]' : ''} print:shadow-none print:m-0`}>
-        <div className={`p-8 font-sans ${isHalfPage ? 'h-full flex flex-col' : ''}`}>
-           <div className="flex-grow">
-                {isHalfPage && <div className="h-[calc(50%-1rem)] w-full"></div>}
-                <header className="flex justify-between items-start mb-8">
-                    <div className="text-left">
-                        {settings.logo_url && (
-                        <Image src={settings.logo_url} alt="Logo" width={100} height={100} className="mb-2" />
-                        )}
-                        <h2 className="font-bold text-xl">{settings.clinic_name || ''}</h2>
-                    </div>
-                    <div className="text-right">
-                        <h1 className="font-bold text-2xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
-                        <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
-                        <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                        <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
-                        <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
-                    </div>
-                </header>
+      <div id="printable-area" className={`bg-white shadow-lg max-w-4xl mx-auto print:shadow-none print:m-0`}>
+        {/* The printable area is now just a container, the PDF is generated programmatically */}
+        <div className={`p-8 font-sans ${isHalfPage ? 'h-[5.5in] flex flex-col justify-end' : ''}`}>
+           <header className="flex justify-between items-start mb-8">
+               <div className="text-left w-1/2">
+                   {settings.logo_url && (
+                   <Image src={settings.logo_url} alt="Logo" width={80} height={80} className="mb-2" />
+                   )}
+                   <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
+               </div>
+               <div className="text-right w-1/2">
+                   <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                   <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
+                   <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                   <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
+                   <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+               </div>
+           </header>
 
-                <Separator className="my-6 border-gray-300" />
-                
-                <div className="grid grid-cols-3 gap-4 text-sm mb-6">
-                    <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
-                    <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
-                    <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
-                    <div><strong>Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
-                    <div className="capitalize"><strong>Sexo:</strong> {prescription.patient_details.sex}</div>
-                    <div>
-                        <strong>Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
-                    </div>
-                </div>
-
-                <Separator className="my-6 border-gray-300" />
-
-                <div className="space-y-4">
-                    <h3 className="font-bold text-lg mb-2">Rx.</h3>
-                    {prescription.prescription_items.map((item, index) => (
-                    <div key={index} className="pl-4 pb-3 border-b border-dashed">
-                        <p className="font-semibold text-md">
-                        {index + 1}. {item.medication_details.name}
-                        {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
-                        {' - '}
-                        {item.medication_details.dosage}
-                        </p>
-                        <div className="grid grid-cols-3 gap-x-4 text-sm text-gray-600 mt-1 pl-4">
-                            <span>Vía: {item.medication_details.route}</span>
-                            <span>Frecuencia: {item.medication_details.frequency}</span>
-                            <span>Duración: {item.medication_details.duration}</span>
-                        </div>
-                        {item.medication_details.indications && (
-                        <p className="text-sm text-gray-600 mt-1 pl-4">
-                            Indicaciones: {item.medication_details.indications}
-                        </p>
-                        )}
-                    </div>
-                    ))}
-                </div>
-
-                <footer className="mt-24 text-center">
-                    {settings.signature_url ? (
-                    <Image
-                        src={settings.signature_url}
-                        alt="Firma del Médico"
-                        width={200}
-                        height={100}
-                        className="mx-auto"
-                    />
-                    ) : (
-                        <div className="h-24"></div>
-                    )}
-                    <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
-                        <p className="text-sm font-semibold">{settings.doctor_name || 'Firma del Médico'}</p>
-                    </div>
-                </footer>
+           <Separator className="my-6 border-gray-300" />
+           
+           <div className="grid grid-cols-3 gap-4 text-sm mb-6">
+               <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
+               <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
+               <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
+               <div><strong>Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
+               <div className="capitalize"><strong>Sexo:</strong> {prescription.patient_details.sex}</div>
+               <div>
+                   <strong>Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
+               </div>
            </div>
+
+           <Separator className="my-6 border-gray-300" />
+
+           <div className="space-y-4">
+               <h3 className="font-bold text-lg mb-2">Rx.</h3>
+               {prescription.prescription_items.map((item, index) => (
+               <div key={index} className="pl-4 pb-3 border-b border-dashed">
+                   <p className="font-semibold text-md">
+                   {index + 1}. {item.medication_details.name}
+                   {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
+                   {' - '}
+                   {item.medication_details.dosage}
+                   </p>
+                   <div className="grid grid-cols-3 gap-x-4 text-sm text-gray-600 mt-1 pl-4">
+                       <span>Vía: {item.medication_details.route}</span>
+                       <span>Frecuencia: {item.medication_details.frequency}</span>
+                       <span>Duración: {item.medication_details.duration}</span>
+                   </div>
+                   {item.medication_details.indications && (
+                   <p className="text-sm text-gray-600 mt-1 pl-4">
+                       Indicaciones: {item.medication_details.indications}
+                   </p>
+                   )}
+               </div>
+               ))}
+           </div>
+
+           <footer className="mt-24 text-center">
+               {settings.signature_url ? (
+               <Image
+                   src={settings.signature_url}
+                   alt="Firma del Médico"
+                   width={200}
+                   height={100}
+                   className="mx-auto"
+               />
+               ) : (
+                   <div className="h-24"></div>
+               )}
+               <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
+                   <p className="text-sm font-semibold">{settings.doctor_name || 'Firma del Médico'}</p>
+               </div>
+           </footer>
         </div>
       </div>
     </div>
   );
 }
+
+    
