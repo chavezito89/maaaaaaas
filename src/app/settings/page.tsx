@@ -143,10 +143,23 @@ export default function SettingsPage() {
         frame_url,
       };
       
-      const { error } = await supabase.from("settings").upsert(updatedSettings);
-
-      if (error) throw error;
+      const { data, error } = await supabase
+        .from("settings")
+        .update(updatedSettings)
+        .eq("id", 1)
+        .select()
+        .single();
+    
+      if (error && error.code !== 'PGRST116') { // Ignore 'PGRST116' (row not found)
+        throw error;
+      }
       
+      // if it wasn't updated (because it didn't exist), insert it
+      if (!data) {
+          const { error: insertError } = await supabase.from('settings').insert(updatedSettings);
+          if (insertError) throw insertError;
+      }
+
       setSettings(updatedSettings);
       setLogoFile(null);
       setFrameFile(null);
