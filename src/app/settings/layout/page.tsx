@@ -9,7 +9,7 @@ import {
   CardTitle,
   CardFooter,
 } from "@/components/ui/card";
-import { Brush, Palette, Text, Image as ImageIcon, Sparkles } from "lucide-react";
+import { Brush, Palette, Text, Image as ImageIcon, Sparkles, LayoutTemplate } from "lucide-react";
 
 export default function LayoutEditorPage() {
   return (
