@@ -21,6 +21,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import Image from "next/image";
+import SignatureCanvas from 'react-signature-canvas';
 
 interface Settings {
   id?: number;
@@ -38,9 +39,9 @@ interface Settings {
 export default function SettingsPage() {
   const { toast } = useToast();
   const [settings, setSettings] = React.useState<Settings>({});
-  const [signatureFile, setSignatureFile] = React.useState<File | null>(null);
   const [logoFile, setLogoFile] = React.useState<File | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const sigCanvas = React.useRef<SignatureCanvas>(null);
 
   React.useEffect(() => {
     const fetchSettings = async () => {
@@ -66,26 +67,27 @@ export default function SettingsPage() {
     const { id, value } = e.target;
     setSettings((prev) => ({ ...prev, [id]: value }));
   };
-  
-  const handleSignatureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setSignatureFile(e.target.files[0]);
-    }
-  };
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
      if (e.target.files) {
       setLogoFile(e.target.files[0]);
     }
   };
+  
+  const clearSignature = () => {
+    sigCanvas.current?.clear();
+  }
 
-  const uploadFile = async (file: File, folder: string) => {
-    const fileName = `${Date.now()}_${file.name}`;
+  const uploadFile = async (file: File | Blob, folder: string, fileName: string) => {
+    // Sanitize the file name to remove special characters and spaces
+    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+    const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
+    
     const { data, error } = await supabase.storage
       .from("assets")
-      .upload(`${folder}/${fileName}`, file, {
+      .upload(filePath, file, {
         cacheControl: "3600",
-        upsert: false,
+        upsert: true, // Use upsert to allow overwriting
       });
     
     if (error) {
@@ -104,11 +106,18 @@ export default function SettingsPage() {
       let signature_url = settings.signature_url;
       let logo_url = settings.logo_url;
 
-      if (signatureFile) {
-        signature_url = await uploadFile(signatureFile, 'signatures');
+      // Handle signature upload
+      if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
+        const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
+        // Convert data URL to Blob
+        const response = await fetch(signatureImage);
+        const blob = await response.blob();
+        signature_url = await uploadFile(blob, 'signatures', 'signature.png');
       }
-       if (logoFile) {
-        logo_url = await uploadFile(logoFile, 'logos');
+
+      // Handle logo upload
+      if (logoFile) {
+        logo_url = await uploadFile(logoFile, 'logos', logoFile.name);
       }
 
       const updatedSettings = {
@@ -123,7 +132,6 @@ export default function SettingsPage() {
       if (error) throw error;
       
       setSettings(updatedSettings);
-      setSignatureFile(null);
       setLogoFile(null);
       toast({ title: "Éxito", description: "Configuración guardada correctamente." });
 
@@ -183,11 +191,15 @@ export default function SettingsPage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="signature">Firma Digital</Label>
-              <Input id="signature" type="file" onChange={handleSignatureChange} accept="image/png"/>
-              <p className="text-xs text-muted-foreground">
-                Suba una imagen de su firma con fondo transparente (.png).
-              </p>
-               {settings.signature_url && (
+              <div className="w-full h-48 border rounded-md bg-slate-100">
+                <SignatureCanvas 
+                  ref={sigCanvas}
+                  penColor='black'
+                  canvasProps={{className: 'w-full h-full'}} 
+                />
+              </div>
+               <Button variant="outline" size="sm" onClick={clearSignature} className="w-fit">Limpiar Firma</Button>
+               {settings.signature_url && !sigCanvas.current?.isEmpty() && (
                 <div className="mt-2">
                     <p className="text-xs font-medium">Firma actual:</p>
                     <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="bg-slate-200 rounded"/>
