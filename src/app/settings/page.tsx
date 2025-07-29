@@ -45,6 +45,7 @@ export default function SettingsPage() {
   const [logoFile, setLogoFile] = React.useState<File | null>(null);
   const [frameFile, setFrameFile] = React.useState<File | null>(null);
   const [loading, setLoading] = React.useState(true);
+  const [isSaving, setIsSaving] = React.useState(false);
   const sigCanvas = React.useRef<SignatureCanvas>(null);
 
   React.useEffect(() => {
@@ -115,37 +116,36 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
+    setIsSaving(true);
     try {
-      let signature_url = settings.signature_url;
-      let logo_url = settings.logo_url;
-      let frame_url = settings.frame_url;
+      let updatedSettingsData = { ...settings };
 
       if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
         const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
         const response = await fetch(signatureImage);
         const blob = await response.blob();
-        signature_url = await uploadFile(blob, 'signatures', 'signature.png');
+        const signature_url = await uploadFile(blob, 'signatures', 'signature.png');
+        updatedSettingsData.signature_url = signature_url;
       }
 
       if (logoFile) {
-        logo_url = await uploadFile(logoFile, 'logos', logoFile.name);
+        const logo_url = await uploadFile(logoFile, 'logos', logoFile.name);
+        updatedSettingsData.logo_url = logo_url;
       }
       
       if (frameFile) {
-        frame_url = await uploadFile(frameFile, 'frames', frameFile.name);
+        const frame_url = await uploadFile(frameFile, 'frames', frameFile.name);
+        updatedSettingsData.frame_url = frame_url;
       }
 
-      const updatedSettings = {
-        ...settings,
+      const finalSettings = {
+        ...updatedSettingsData,
         id: 1, 
-        signature_url,
-        logo_url,
-        frame_url,
       };
       
       const { data, error } = await supabase
         .from("settings")
-        .update(updatedSettings)
+        .update(finalSettings)
         .eq("id", 1)
         .select()
         .single();
@@ -154,13 +154,12 @@ export default function SettingsPage() {
         throw error;
       }
       
-      // if it wasn't updated (because it didn't exist), insert it
       if (!data) {
-          const { error: insertError } = await supabase.from('settings').insert(updatedSettings);
+          const { error: insertError } = await supabase.from('settings').insert(finalSettings);
           if (insertError) throw insertError;
       }
 
-      setSettings(updatedSettings);
+      setSettings(finalSettings);
       setLogoFile(null);
       setFrameFile(null);
       if (sigCanvas.current) {
@@ -175,6 +174,8 @@ export default function SettingsPage() {
         description: "No se pudo guardar la configuración. " + error.message,
         variant: "destructive",
       });
+    } finally {
+        setIsSaving(false);
     }
   };
 
@@ -315,7 +316,9 @@ export default function SettingsPage() {
       </Card>
 
       <div className="flex justify-end">
-        <Button onClick={handleSave}>Guardar Cambios</Button>
+        <Button onClick={handleSave} disabled={isSaving}>
+            {isSaving ? 'Guardando...' : 'Guardar Cambios'}
+        </Button>
       </div>
     </div>
   );
