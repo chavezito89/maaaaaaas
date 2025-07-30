@@ -8,6 +8,7 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { toPng } from 'html-to-image';
 
 
 import { supabase } from '@/lib/supabase';
@@ -127,17 +128,14 @@ export default function PrintPage() {
       const margin = 15;
 
       try {
-        // 1. Add Frame - PDF generation does not support CSS filters, so we cannot apply color transform here.
-        // The visual representation in the browser is correct, but the PDF will have the original frame color.
+        // 1. Add Frame - PDF generation does not support CSS filters directly.
+        // We capture the transformed image from the DOM instead.
         if (settings.frame_url) {
-            const response = await fetch(settings.frame_url);
-            const blob = await response.blob();
-            const reader = new FileReader();
-            const dataUrl = await new Promise(resolve => {
-                reader.onload = () => resolve(reader.result);
-                reader.readAsDataURL(blob);
-            });
-            doc.addImage(dataUrl as string, 'PNG', 0, 0, pageWidth, pageHeight);
+            const frameElement = document.getElementById('pdf-frame-container');
+            if (frameElement) {
+                const dataUrl = await toPng(frameElement, { cacheBust: true, pixelRatio: 2 });
+                doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
+            }
         }
         
         // 2. Add Header
@@ -262,6 +260,7 @@ export default function PrintPage() {
     backgroundColor: 'white',
     width: '100%',
     aspectRatio: '1 / 1.414',
+    overflow: 'hidden',
   };
 
   const frameStyle: React.CSSProperties = {
@@ -285,6 +284,20 @@ export default function PrintPage() {
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
+  };
+  
+   // A hidden container to generate the PDF from, ensuring styles are applied
+  const pdfFrameGeneratorStyle: React.CSSProperties = {
+      position: 'absolute',
+      width: '827px', // A4 width in pixels at 96 DPI
+      height: '1169px', // A4 height in pixels at 96 DPI
+      top: '-9999px',
+      left: '-9999px',
+      zIndex: -10,
+      backgroundImage: settings.frame_url ? `url(${settings.frame_url})` : 'none',
+      backgroundSize: '100% 100%',
+      backgroundRepeat: 'no-repeat',
+      filter: settings.frame_color_transform?.filter || 'none',
   };
 
   return (
@@ -375,6 +388,8 @@ export default function PrintPage() {
                 </div>
             </div>
         </div>
+        {/* This div is used only for generating the PDF with the colored frame */}
+        <div id="pdf-frame-container" style={pdfFrameGeneratorStyle}></div>
     </div>
   );
 }
