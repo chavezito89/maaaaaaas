@@ -49,7 +49,7 @@ export default function AdminPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [isUploading, setIsUploading] = React.useState<AssetCategory | null>(null);
+  const [isUploading, setIsUploading] = React.useState<boolean>(false);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [currentCategory, setCurrentCategory] = React.useState<AssetCategory>('frame_full');
 
@@ -78,8 +78,7 @@ export default function AdminPage() {
     fetchAssets();
   }, []);
 
-  const handleUploadClick = (category: AssetCategory) => {
-      setCurrentCategory(category);
+  const handleUploadClick = () => {
       fileInputRef.current?.click();
   }
 
@@ -88,7 +87,7 @@ export default function AdminPage() {
     if (!file) return;
 
     try {
-      setIsUploading(currentCategory);
+      setIsUploading(true);
       const fileName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
       const filePath = `global/${currentCategory}/${Date.now()}_${fileName}`;
 
@@ -116,7 +115,7 @@ export default function AdminPage() {
     } catch (error: any) {
       toast({ title: "Error al subir", description: error.message, variant: "destructive" });
     } finally {
-      setIsUploading(null);
+      setIsUploading(false);
       if(fileInputRef.current) fileInputRef.current.value = "";
     }
   };
@@ -166,9 +165,9 @@ export default function AdminPage() {
                 <div className="text-muted-foreground">
                     {filteredAssets.length} recurso(s)
                 </div>
-                <Button onClick={() => handleUploadClick(category)} disabled={isUploading !== null}>
+                <Button onClick={handleUploadClick} disabled={isUploading}>
                     <Upload className="mr-2 h-4 w-4"/>
-                    {isUploading === category ? 'Subiendo...' : `Subir a ${category.replace('_', ' ')}`}
+                    {isUploading ? 'Subiendo...' : `Subir a ${category.replace('_', ' ')}`}
                 </Button>
             </div>
              {loading ? (
