@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react";
@@ -112,15 +111,10 @@ export default function AdminPage() {
         
       const url = publicUrlData.publicUrl;
 
-      // This is the fix: get user and include user_id in the insert
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("No se pudo obtener el usuario. Por favor, inicie sesión de nuevo.");
-
       const assetToInsert = { 
         name: fileName, 
         url: url, 
         category: currentCategory,
-        user_id: user.id, // Add the user_id
       };
       
       const { error: dbError } = await supabase
