@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, Palette, XCircle } from "lucide-react";
+import { CheckCircle, Palette, XCircle, Image as ImageIcon, Droplets } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 
 interface GlobalAsset {
   id: number;
@@ -25,16 +27,25 @@ interface GlobalAsset {
   category: "frame_full" | "frame_half" | "other";
 }
 
-interface FrameColorTransform {
-    filter: string;
+interface FrameStyle {
+    filter?: string;
+    opacity?: number;
+}
+interface WatermarkStyle {
+    filter?: string;
+    opacity?: number;
 }
 
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
+  
   const [selectedFrameUrl, setSelectedFrameUrl] = React.useState<string | null>(null);
+  const [frameStyle, setFrameStyle] = React.useState<FrameStyle>({ opacity: 1 });
+
   const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
-  const [colorTransform, setColorTransform] = React.useState<FrameColorTransform | null>(null);
+  const [watermarkStyle, setWatermarkStyle] = React.useState<WatermarkStyle>({ opacity: 1 });
+  
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
 
@@ -58,15 +69,10 @@ export default function LayoutEditorPage() {
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
       
       if (settings) {
-        if ('frame_url' in settings) {
-          setSelectedFrameUrl(settings.frame_url);
-        }
-        if ('watermark_url' in settings) {
-          setSelectedWatermarkUrl(settings.watermark_url);
-        }
-        if ('frame_color_transform' in settings) {
-          setColorTransform(settings.frame_color_transform as FrameColorTransform);
-        }
+        setSelectedFrameUrl(settings.frame_url);
+        setFrameStyle(settings.frame_style || { opacity: 1 });
+        setSelectedWatermarkUrl(settings.watermark_url);
+        setWatermarkStyle(settings.watermark_style || { opacity: 1 });
       }
 
     } catch (error: any) {
@@ -94,51 +100,35 @@ export default function LayoutEditorPage() {
             .from('settings')
             .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
         
-        if (error) {
-            throw error;
-        }
+        if (error) throw error;
         
         toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-         // Revert UI on failure
          fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
       }
   };
 
-  const handleFrameSelect = (url: string | null) => {
-    setSelectedFrameUrl(url);
-    handleSaveSetting('frame_url', url);
-  };
-  
-  const handleWatermarkSelect = (url: string | null) => {
-    // This will fail if `watermark_url` column doesn't exist.
-    // The user needs to add this column to their DB.
-    // For now, let's keep the UI optimistic and show the error from supabase if it fails.
-    setSelectedWatermarkUrl(url);
-    handleSaveSetting('watermark_url', url);
-  };
-
-  const handleColorTransformSelect = (transform: FrameColorTransform | null) => {
-    setColorTransform(transform);
-    handleSaveSetting('frame_color_transform', transform);
-  };
-
-
   const renderAssetGrid = (
-      category: GlobalAsset['category'] | Array<GlobalAsset['category']>, 
+      categories: Array<GlobalAsset['category']>, 
       title: string, 
       description: string,
       selectionKey: 'frame' | 'watermark'
   ) => {
-    const categories = Array.isArray(category) ? category : [category];
     const filteredAssets = assets.filter(asset => categories.includes(asset.category));
-    const isFrameSection = selectionKey === 'frame';
-    const selectedUrl = isFrameSection ? selectedFrameUrl : selectedWatermarkUrl;
-    const onSelect = isFrameSection ? handleFrameSelect : handleWatermarkSelect;
+    const selectedUrl = selectionKey === 'frame' ? selectedFrameUrl : selectedWatermarkUrl;
+    const onSelect = (url: string | null) => {
+        if (selectionKey === 'frame') {
+            setSelectedFrameUrl(url);
+            handleSaveSetting('frame_url', url);
+        } else {
+            setSelectedWatermarkUrl(url);
+            handleSaveSetting('watermark_url', url);
+        }
+    };
     
     return (
         <Card className="mb-8">
@@ -190,7 +180,6 @@ export default function LayoutEditorPage() {
                                     height={selectionKey === 'watermark' ? 200 : 282}
                                     className="object-cover w-full h-full"
                                     unoptimized
-                                    style={{ filter: (isFrameSection && selectedUrl === asset.url) ? (colorTransform?.filter || 'none') : 'none' }}
                                 />
                                 {selectedUrl === asset.url && (
                                     <div className="absolute inset-0 bg-primary/40 flex items-center justify-center">
@@ -206,70 +195,97 @@ export default function LayoutEditorPage() {
     )
   }
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-            {renderAssetGrid(['frame_full', 'frame_half'], 'Marcos de Receta', 'Elige un marco para tu receta.', 'frame')}
-            {renderAssetGrid('other', 'Marcas de Agua', 'Elige una imagen para usar como marca de agua.', 'watermark')}
-        </div>
-        <div className="lg:col-span-1">
-            <Card className="sticky top-6">
-                 <CardHeader>
-                    <div className="flex items-center gap-3">
-                        <Palette className="h-6 w-6 text-muted-foreground" />
-                        <div>
-                            <CardTitle>Personalizar Color del Marco</CardTitle>
-                            <CardDescription>
-                            Aplica un tinte a tu marco seleccionado.
-                            </CardDescription>
-                        </div>
+  const renderStyleEditor = (
+    title: string, 
+    Icon: React.ElementType, 
+    selectionKey: 'frame' | 'watermark'
+  ) => {
+    const selectedUrl = selectionKey === 'frame' ? selectedFrameUrl : selectedWatermarkUrl;
+    const style = selectionKey === 'frame' ? frameStyle : watermarkStyle;
+    const setStyle = selectionKey === 'frame' ? setFrameStyle : setWatermarkStyle;
+    const dbKey = selectionKey === 'frame' ? 'frame_style' : 'watermark_style';
+
+    const handleStyleChange = (newStyle: Partial<FrameStyle | WatermarkStyle>) => {
+        const updatedStyle = { ...style, ...newStyle };
+        setStyle(updatedStyle);
+        handleSaveSetting(dbKey, updatedStyle);
+    }
+    const isSelected = !!selectedUrl;
+
+    return (
+        <Card className="sticky top-6">
+            <CardHeader>
+                <div className="flex items-center gap-3">
+                    <Icon className="h-6 w-6 text-muted-foreground" />
+                    <div>
+                        <CardTitle>{title}</CardTitle>
+                        <CardDescription>
+                            Aplica un tinte y opacidad a tu selección.
+                        </CardDescription>
                     </div>
-                </CardHeader>
-                <CardContent>
+                </div>
+            </CardHeader>
+            <CardContent className="space-y-6">
+                 <div>
+                    <Label htmlFor={`color-${selectionKey}`} className="mb-2 block">Tono de Color</Label>
                     <div className="flex flex-wrap gap-4">
                         {Object.entries({
-                            "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)", 
+                            "Original": null,
+                            "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)",
                             "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
                             "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)",
                             "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)",
                             "hsl(25 95% 53%)": "hue-rotate(-185deg) saturate(1.8) brightness(1.1)",
-                            "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)",
                             "hsl(0 0% 50%)": "saturate(0) brightness(1.2)",
-                            "hsl(45 100% 51%)": "hue-rotate(-160deg) saturate(2) brightness(1.2)",
                             "hsl(145 63% 49%)": "hue-rotate(-90deg) saturate(1.2) brightness(1.1)",
-                            "hsl(30 40% 30%)": "hue-rotate(-190deg) saturate(0.5) brightness(0.8)",
                         }).map(([color, filterValue]) => {
-                             const isSelected = colorTransform?.filter === filterValue;
-
+                             const isSelectedColor = style?.filter === filterValue;
                             return (
                                 <button
                                     key={color}
                                     title={`Color ${color}`}
-                                    disabled={!selectedFrameUrl}
-                                    onClick={() => handleColorTransformSelect({ filter: filterValue })}
+                                    disabled={!isSelected}
+                                    onClick={() => handleStyleChange({ filter: filterValue || undefined })}
                                     className={cn(
                                         "w-10 h-10 rounded-full border-2 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
-                                        isSelected ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
+                                        isSelectedColor ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110',
+                                        color === 'Original' && 'bg-white text-xs flex items-center justify-center text-center leading-tight'
                                     )}
-                                    style={{ backgroundColor: color }}
+                                    style={{ backgroundColor: color !== 'Original' ? color : undefined }}
                                 >
-                                     {isSelected && <CheckCircle className="w-4 h-4 text-white m-auto"/>}
+                                     {isSelectedColor && <CheckCircle className="w-4 h-4 text-white m-auto"/>}
+                                     {color === 'Original' && !filterValue && <span>Original</span>}
                                 </button>
                             );
                         })}
                     </div>
-                     <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="mt-4"
-                        onClick={() => handleColorTransformSelect(null)}
-                        disabled={!colorTransform || !selectedFrameUrl}
-                    >
-                        <XCircle className="mr-2 h-4 w-4"/>
-                        Quitar Tinte
-                    </Button>
-                </CardContent>
-            </Card>
+                </div>
+                <div>
+                  <Label htmlFor={`opacity-${selectionKey}`} className="mb-2 block">Opacidad</Label>
+                  <Slider
+                    id={`opacity-${selectionKey}`}
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={[style?.opacity ?? 1]}
+                    onValueChange={(value) => handleStyleChange({ opacity: value[0] })}
+                    disabled={!isSelected}
+                  />
+                </div>
+            </CardContent>
+        </Card>
+    )
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+            {renderAssetGrid(['frame_full', 'frame_half'], 'Marcos de Receta', 'Elige un marco para tu receta.', 'frame')}
+            {renderAssetGrid(['other'], 'Marcas de Agua', 'Elige una imagen para usar como marca de agua.', 'watermark')}
+        </div>
+        <div className="lg:col-span-1 space-y-8">
+            {renderStyleEditor("Personalizar Marco", ImageIcon, "frame")}
+            {renderStyleEditor("Personalizar Marca de Agua", Droplets, "watermark")}
         </div>
     </div>
   );
