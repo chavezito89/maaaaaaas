@@ -130,10 +130,8 @@ export default function LayoutEditorPage() {
 
   const onSelectFrame = (asset: GlobalAsset | null) => {
     const url = asset?.url || null;
-    let layoutId = '1'; // Default layout
-    if (asset) {
-        layoutId = asset.id.toString();
-    }
+    // The layoutId is simply the asset's ID as a string.
+    const layoutId = asset ? asset.id.toString() : '1'; // Default to '1' if null
 
     setSelectedFrameUrl(url);
     
