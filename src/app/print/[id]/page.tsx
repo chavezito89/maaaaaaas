@@ -324,15 +324,15 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       <div style={contentStyle}>
            <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
-                <div className="-mt-2">
+                <div className="mt-[-8px]">
                   <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto" unoptimized/>
                 </div>
                 <div className="text-right text-sm">
-                  <h2 className="font-bold text-lg" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
+                  <h2 className="font-bold text-2xl" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
                   <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
             </div>
-            <div className="text-center text-sm">
+            <div className="text-center text-sm mt-2.5">
                 <h1 className="font-bold text-2xl" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                 <p className="text-black">{settings.specialty || 'Especialidad'}</p>
                 <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
