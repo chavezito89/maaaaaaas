@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -180,14 +179,18 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
           
-          <div className="grid grid-cols-3 gap-4 text-sm mb-6">
-              <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
-              <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
-              <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
-              <div><strong>Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
-              <div className="capitalize"><strong>Sexo:</strong> {prescription.patient_details.sex}</div>
-              <div>
-                  <strong>Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
+           <div className="text-sm mb-6 space-y-2">
+              <div className="grid grid-cols-1">
+                  <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
+              </div>
+              <div className="grid grid-cols-5 gap-x-4">
+                  <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
+                  <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
+                  <div className="capitalize"><strong>Sexo:</strong> {prescription.patient_details.sex}</div>
+                  <div><strong>Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
+                  <div>
+                      <strong>Fecha:</strong> {format(new Date(prescription.created_at), "d/MM/yy", { locale: es })}
+                  </div>
               </div>
           </div>
 
@@ -341,14 +344,18 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
           
-          <div className="grid grid-cols-3 gap-4 text-sm mb-6">
-              <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
-              <div><strong style={dynamicTextColor}>Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
-              <div><strong style={dynamicTextColor}>Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
-              <div><strong style={dynamicTextColor}>Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
-              <div className="capitalize"><strong style={dynamicTextColor}>Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
-              <div>
-                  <strong style={dynamicTextColor}>Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}</span>
+          <div className="text-sm mb-6 space-y-2">
+              <div className="grid grid-cols-1">
+                  <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
+              </div>
+              <div className="grid grid-cols-5 gap-x-4">
+                  <div><strong style={dynamicTextColor}>Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
+                  <div><strong style={dynamicTextColor}>Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
+                  <div className="capitalize"><strong style={dynamicTextColor}>Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
+                  <div><strong style={dynamicTextColor}>Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
+                  <div>
+                      <strong style={dynamicTextColor}>Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d/MM/yy", { locale: es })}</span>
+                  </div>
               </div>
           </div>
 
@@ -583,3 +590,5 @@ export default function PrintPage() {
     </div>
   );
 }
+
+    
