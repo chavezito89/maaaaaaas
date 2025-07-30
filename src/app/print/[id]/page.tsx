@@ -489,7 +489,7 @@ export default function PrintPage() {
         doc.text(settings.specialty || 'Especialidad', pageWidth - margin, margin + 10, { align: 'right' });
         doc.text(`Céd. Prof. ${settings.professional_id || '0000000'}`, pageWidth - margin, margin + 14, { align: 'right' });
         doc.text(settings.address || 'Dirección del consultorio', pageWidth - margin, margin + 18, { align: 'right' });
-        doc.text(`Tel: ${settings.phone || ''} | Email: ${settings.email || ''}`, pageWidth - margin, margin + 22, { align: 'right' });
+        doc.text(`Tel: ${settings.phone || ''} | Email: {settings.email || ''}`, pageWidth - margin, margin + 22, { align: 'right' });
 
         // 3. Patient Info
         let yPos = margin + 40;
