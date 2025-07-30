@@ -35,8 +35,8 @@ interface StyleProperties {
 interface Settings {
   id: number;
   frame_url?: string | null;
-  watermark_url?: string | null;
   frame_color_transform?: StyleProperties | null;
+  watermark_url?: string | null;
   watermark_style?: StyleProperties | null;
 }
 
@@ -146,8 +146,6 @@ export default function LayoutEditorPage() {
             updates['frame_url'] = url;
         } else {
             setSelectedWatermarkUrl(url);
-            // This key might not exist in the DB, but we attempt to save.
-            // The user must add the column for it to work.
             if(settings && 'watermark_url' in settings) {
               updates['watermark_url'] = url;
             } else if (url) {
@@ -247,7 +245,6 @@ export default function LayoutEditorPage() {
         const updatedStyle = { ...(style || {}), ...newStyle };
         setStyle(updatedStyle);
 
-        // Only save if the corresponding column exists in the fetched settings
         if (settings && dbKey in settings) {
             handleSaveSetting({ [dbKey]: updatedStyle });
         } else {
@@ -296,7 +293,7 @@ export default function LayoutEditorPage() {
                                     style={{ backgroundColor: color !== 'Original' ? color : undefined }}
                                 >
                                      {isSelectedColor && <CheckCircle className="w-4 h-4 text-white m-auto"/>}
-                                     {color === 'Original' && !style?.filter && <span>Original</span>}
+                                     {color === 'Original' && !style?.filter && <span className="text-black">Original</span>}
                                 </button>
                             );
                         })}
@@ -331,3 +328,5 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
+
+    
