@@ -124,7 +124,7 @@ export default function AdminPage() {
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
         const url = new URL(asset.url);
-        const filePath = url.pathname.split('/assets/')[1];
+        const filePath = url.pathname.split('/public/assets/')[1] || url.pathname.split('/storage/v1/object/public/assets/')[1];
 
         if (!filePath) {
             throw new Error("No se pudo extraer la ruta del archivo de la URL.");
@@ -228,7 +228,7 @@ export default function AdminPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Tabs defaultValue="frame_full">
+                <Tabs defaultValue="frame_full" onValueChange={(value) => setCurrentCategory(value as AssetCategory)}>
                     <TabsList>
                         <TabsTrigger value="frame_full">Marcos de Página Completa</TabsTrigger>
                         <TabsTrigger value="frame_half">Marcos de Media Página</TabsTrigger>
