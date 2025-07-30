@@ -360,7 +360,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
 
-          <footer className="pt-12 text-center">
+          <footer className="pt-16 text-center">
               {settings.signature_url ? (
               <Image
                   src={settings.signature_url}
@@ -626,5 +626,6 @@ export default function PrintPage() {
     </div>
   );
 }
+
 
 
