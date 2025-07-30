@@ -383,14 +383,10 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 function LayoutSelector({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
     const layoutId = data.settings.page_layout || '1';
 
-    // In the future, we will add more layouts here.
     switch (layoutId) {
         case '5':
             return <Layout5 data={data} printRef={printRef} />;
-        // case '6':
-        //   return <Layout6 data={data} printRef={printRef} />;
-        // case '7h':
-        //   return <Layout7h data={data} printRef={printRef} />;
+        case '1':
         default:
           return <Layout1 data={data} printRef={printRef} />;
     }
