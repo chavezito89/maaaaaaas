@@ -281,7 +281,6 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    color: '#000000', 
   };
   
   return (
@@ -304,21 +303,19 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       <div style={contentStyle}>
           <header className="mb-4">
             <div className="grid grid-cols-1 gap-4">
-              {settings.logo_url && (
                 <div className="mb-4">
                   <img src={settings.logo_url} alt="Logo" className="w-[250px] h-auto" />
                 </div>
-              )}
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-left text-sm">
                   <h2 className="font-bold text-lg text-pink-500">{settings.clinic_name || ''}</h2>
-                   <p className="">{settings.address || 'Dirección del consultorio'}</p>
+                   <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
                 <div className="text-right text-sm">
                   <h1 className="font-bold text-xl text-pink-500">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
-                  <p className="">{settings.specialty || 'Especialidad'}</p>
-                  <p className="">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                  <p className="">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                  <p className="text-black">{settings.specialty || 'Especialidad'}</p>
+                  <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                  <p className="text-black">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
                 </div>
               </div>
             </div>
@@ -327,13 +324,13 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <Separator className="my-6 border-gray-300" />
           
           <div className="grid grid-cols-3 gap-4 text-sm mb-6">
-              <div><strong className="text-pink-500">Paciente:</strong> {prescription.patient_details.name}</div>
-              <div><strong className="text-pink-500">Edad:</strong> {prescription.patient_details.age} años</div>
-              <div><strong className="text-pink-500">Peso:</strong> {prescription.patient_details.weight} kg</div>
-              <div><strong className="text-pink-500">Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
-              <div className="capitalize"><strong className="text-pink-500">Sexo:</strong> {prescription.patient_details.sex}</div>
+              <div><strong className="text-pink-500">Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
+              <div><strong className="text-pink-500">Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
+              <div><strong className="text-pink-500">Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
+              <div><strong className="text-pink-500">Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
+              <div className="capitalize"><strong className="text-pink-500">Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
               <div>
-                  <strong className="text-pink-500">Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
+                  <strong className="text-pink-500">Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}</span>
               </div>
           </div>
 
@@ -349,21 +346,21 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   {' - '}
                   {item.medication_details.dosage}
                   </p>
-                  <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4">
+                  <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4 text-black">
                       <span>Vía: {item.medication_details.route}</span>
                       <span>Frecuencia: {item.medication_details.frequency}</span>
                       <span>Duración: {item.medication_details.duration}</span>
                   </div>
                   {item.medication_details.indications && (
                   <p className="text-sm mt-1 pl-4">
-                      <strong className="text-pink-500">Indicaciones:</strong> {item.medication_details.indications}
+                      <strong className="text-pink-500">Indicaciones:</strong> <span className="text-black">{item.medication_details.indications}</span>
                   </p>
                   )}
               </div>
               ))}
           </div>
 
-          <footer className="mt-auto pt-12 text-center">
+          <footer className="pt-12 text-center">
               {settings.signature_url ? (
               <Image
                   src={settings.signature_url}
