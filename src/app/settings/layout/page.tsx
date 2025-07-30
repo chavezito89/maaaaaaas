@@ -34,8 +34,8 @@ const COLOR_PALETTE: Record<string, string> = {
     "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
     "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)", // Purple
     "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)", // Pink
-    "hsl(20 85% 60%)": "hue-rotate(-160deg) saturate(1.5)", // Orange
-    "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)", // Red (Adjusted from 180deg)
+    "hsl(20 85% 60%)": "hue-rotate(-200deg) saturate(1.5)", // Orange
+    "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)", // Red
     "hsl(0 0% 50%)": "saturate(0) brightness(1.2)", // Grayscale
 };
 
