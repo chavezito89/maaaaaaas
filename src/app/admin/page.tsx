@@ -124,16 +124,19 @@ export default function AdminPage() {
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
         const url = new URL(asset.url);
-        const filePath = url.pathname.split('/public/assets/')[1] || url.pathname.split('/storage/v1/object/public/assets/')[1];
-
-        if (!filePath) {
+        // This is a more robust way to get the path
+        const pathSegments = url.pathname.split('/');
+        const assetsIndex = pathSegments.findIndex(segment => segment === 'assets');
+        if (assetsIndex === -1 || assetsIndex + 1 >= pathSegments.length) {
             throw new Error("No se pudo extraer la ruta del archivo de la URL.");
         }
+        const filePath = pathSegments.slice(assetsIndex + 1).join('/');
 
         const { error: storageError } = await supabase.storage
             .from('assets')
             .remove([decodeURIComponent(filePath)]);
         
+        // Ignore if file doesn't exist in storage, it might be an orphaned DB entry
         if (storageError && storageError.message !== 'The resource was not found') {
             throw storageError;
         }
