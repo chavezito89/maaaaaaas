@@ -327,7 +327,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                 <div className="-mt-2">
                   <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto" unoptimized/>
                 </div>
-                <div className="text-right text-sm">
+                <div className="text-right text-sm mt-2.5">
                   <h1 className="font-bold text-2xl" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                   <p className="text-black">{settings.specialty || 'Especialidad'}</p>
                   <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
