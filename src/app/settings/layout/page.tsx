@@ -70,7 +70,9 @@ export default function LayoutEditorPage() {
         setFrameStyle(settings.frame_color_transform || { opacity: 1 });
         setSelectedWatermarkUrl(settings.watermark_url);
         // This will be handled client side if column doesn't exist.
-        setWatermarkStyle(settings.watermark_style || { opacity: 1 });
+        if (settings.watermark_style) {
+          setWatermarkStyle(settings.watermark_style);
+        }
       }
 
     } catch (error: any) {
@@ -126,15 +128,19 @@ export default function LayoutEditorPage() {
   ) => {
     const filteredAssets = assets.filter(asset => categories.includes(asset.category));
     
-    const { selectedUrl, onSelect } = (selectionKey === 'frame') 
-        ? { selectedUrl: selectedFrameUrl, onSelect: (url: string | null) => {
+    const isFrame = selectionKey === 'frame';
+    const selectedUrl = isFrame ? selectedFrameUrl : selectedWatermarkUrl;
+    const style = isFrame ? frameStyle : watermarkStyle;
+
+    const onSelect = (url: string | null) => {
+        const dbKey = isFrame ? 'frame_url' : 'watermark_url';
+        if (isFrame) {
             setSelectedFrameUrl(url);
-            handleSaveSetting('frame_url', url);
-        }}
-        : { selectedUrl: selectedWatermarkUrl, onSelect: (url: string | null) => {
+        } else {
             setSelectedWatermarkUrl(url);
-            handleSaveSetting('watermark_url', url);
-        }};
+        }
+        handleSaveSetting(dbKey, url);
+    };
     
     return (
         <Card className="mb-8">
@@ -168,32 +174,43 @@ export default function LayoutEditorPage() {
                         <p className="text-sm text-muted-foreground mt-2">Un administrador necesita subir recursos desde la página de Admin.</p>
                     </div>
                 ) : (
-                    <div className={cn("grid gap-4", selectionKey === 'watermark' ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
-                        {filteredAssets.map((asset) => (
-                            <div
-                                key={asset.id}
-                                className={cn(
-                                    "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
-                                    selectionKey === 'watermark' ? 'aspect-square' : 'aspect-[1/1.414]',
-                                    selectedUrl === asset.url ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
-                                )}
-                                onClick={() => onSelect(asset.url)}
-                            >
-                                <Image
-                                    src={asset.url}
-                                    alt={asset.name}
-                                    width={200}
-                                    height={selectionKey === 'watermark' ? 200 : 282}
-                                    className="object-cover w-full h-full"
-                                    unoptimized
-                                />
-                                {selectedUrl === asset.url && (
-                                    <div className="absolute inset-0 bg-primary/40 flex items-center justify-center">
-                                        <CheckCircle className="h-10 w-10 text-white drop-shadow-lg" />
-                                    </div>
-                                )}
-                            </div>
-                        ))}
+                    <div className={cn("grid gap-4", !isFrame ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
+                        {filteredAssets.map((asset) => {
+                            const isSelected = selectedUrl === asset.url;
+                            
+                            const imageStyle: React.CSSProperties = {};
+                            if (isSelected) {
+                                imageStyle.filter = style?.filter || 'none';
+                                imageStyle.opacity = style?.opacity ?? 1;
+                            }
+
+                            return (
+                                <div
+                                    key={asset.id}
+                                    className={cn(
+                                        "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
+                                        !isFrame ? 'aspect-square' : 'aspect-[1/1.414]',
+                                        isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
+                                    )}
+                                    onClick={() => onSelect(asset.url)}
+                                >
+                                    <Image
+                                        src={asset.url}
+                                        alt={asset.name}
+                                        width={200}
+                                        height={!isFrame ? 200 : 282}
+                                        className="object-cover w-full h-full"
+                                        style={imageStyle}
+                                        unoptimized
+                                    />
+                                    {isSelected && (
+                                        <div className="absolute inset-0 bg-primary/40 flex items-center justify-center">
+                                            <CheckCircle className="h-10 w-10 text-white drop-shadow-lg" />
+                                        </div>
+                                    )}
+                                </div>
+                            )
+                        })}
                     </div>
                 )}
             </CardContent>
@@ -206,9 +223,12 @@ export default function LayoutEditorPage() {
     Icon: React.ElementType, 
     selectionKey: 'frame' | 'watermark'
   ) => {
-    const { selectedUrl, style, setStyle, dbKey } = (selectionKey === 'frame')
-        ? { selectedUrl: selectedFrameUrl, style: frameStyle, setStyle: setFrameStyle, dbKey: 'frame_color_transform' }
-        : { selectedUrl: selectedWatermarkUrl, style: watermarkStyle, setStyle: setWatermarkStyle, dbKey: 'watermark_style' };
+    const isFrame = selectionKey === 'frame';
+    const selectedUrl = isFrame ? selectedFrameUrl : selectedWatermarkUrl;
+    const style = isFrame ? frameStyle : watermarkStyle;
+    const setStyle = isFrame ? setFrameStyle : setWatermarkStyle;
+    // For now, only frames can save color transforms because of DB schema
+    const dbKey = isFrame ? 'frame_color_transform' : 'watermark_style';
 
     const handleStyleChange = (newStyle: Partial<StyleProperties>) => {
         const updatedStyle = { ...(style || {}), ...newStyle };
@@ -295,5 +315,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    
