@@ -33,6 +33,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 interface GlobalAsset {
   id: number;
@@ -43,15 +45,12 @@ interface GlobalAsset {
 
 type AssetCategory = 'frame_full' | 'frame_half' | 'other';
 
-
 export default function AdminPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [isUploading, setIsUploading] = React.useState<boolean>(false);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const [currentCategory, setCurrentCategory] = React.useState<AssetCategory>('frame_full');
-
+  
   const fetchAssets = async () => {
     setLoading(true);
     try {
@@ -76,23 +75,18 @@ export default function AdminPage() {
   React.useEffect(() => {
     fetchAssets();
   }, []);
-
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>, category: AssetCategory) => {
     const file = event.target.files?.[0];
     if (!file) {
       return;
     }
     
-    if (!currentCategory) {
-        toast({ title: "Error", description: "No se ha seleccionado una categoría.", variant: "destructive" });
-        return;
-    }
-
     setIsUploading(true);
 
     try {
       const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
-      const filePath = `global/${currentCategory}/${Date.now()}_${fileName}`;
+      const filePath = `global/${category}/${Date.now()}_${fileName}`;
       
       const { error: uploadError } = await supabase.storage
         .from("assets")
@@ -111,7 +105,7 @@ export default function AdminPage() {
       const assetToInsert = { 
         name: fileName, 
         url: url, 
-        category: currentCategory,
+        category: category,
       };
       
       const { error: dbError } = await supabase
@@ -123,24 +117,25 @@ export default function AdminPage() {
       }
 
       toast({ title: "Éxito", description: "Recurso subido y registrado correctamente." });
-      await fetchAssets(); // Refresh asset list
+      await fetchAssets(); 
 
     } catch (error: any) {
       toast({ title: "Error al subir", description: error.message, variant: "destructive" });
     } finally {
       setIsUploading(false);
-      if(fileInputRef.current) fileInputRef.current.value = "";
+       if (event.target) {
+        event.target.value = "";
+      }
     }
   };
   
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
         const url = new URL(asset.url);
-        const pathStartIndex = url.pathname.indexOf('/assets/');
-        if (pathStartIndex === -1) {
-            throw new Error("No se pudo extraer la ruta del archivo de la URL.");
+        const filePath = url.pathname.split('/public/assets/')[1];
+        if (!filePath) {
+             throw new Error("No se pudo extraer la ruta del archivo de la URL.");
         }
-        const filePath = decodeURIComponent(url.pathname.substring(pathStartIndex + '/assets/'.length));
 
         const { error: storageError } = await supabase.storage
             .from('assets')
@@ -169,19 +164,34 @@ export default function AdminPage() {
 
   const renderAssetGrid = (category: AssetCategory) => {
     const filteredAssets = assets.filter(asset => asset.category === category);
-    
+    const categoryName = category.replace('_', ' ');
+
     return (
         <div className="mt-6">
             <div className="flex justify-between items-center mb-4">
                 <div className="text-muted-foreground">
                     {filteredAssets.length} recurso(s)
                 </div>
-                <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
-                    <Upload className="mr-2 h-4 w-4"/>
-                    {isUploading ? 'Subiendo...' : `Subir a ${category.replace('_', ' ')}`}
-                </Button>
+                <Label
+                  htmlFor={`upload-${category}`}
+                  className={
+                    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-75 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" +
+                    (isUploading ? " disabled:opacity-75 cursor-not-allowed" : " cursor-pointer")
+                  }
+                >
+                  <Upload className="mr-2 h-4 w-4"/>
+                  {isUploading ? 'Subiendo...' : `Subir a ${categoryName}`}
+                </Label>
+                <Input
+                  id={`upload-${category}`}
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => handleFileChange(e, category)}
+                  disabled={isUploading}
+                  accept="image/png, image/jpeg, image/svg+xml"
+                />
             </div>
-             {loading ? (
+             {loading && assets.length === 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                     {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.414] w-full" />)}
                 </div>
@@ -231,7 +241,6 @@ export default function AdminPage() {
     );
   };
 
-
   return (
     <div className="container mx-auto py-8">
         <Card>
@@ -242,7 +251,7 @@ export default function AdminPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Tabs defaultValue="frame_full" onValueChange={(value) => setCurrentCategory(value as AssetCategory)}>
+                <Tabs defaultValue="frame_full">
                     <TabsList>
                         <TabsTrigger value="frame_full">Marcos de Página Completa</TabsTrigger>
                         <TabsTrigger value="frame_half">Marcos de Media Página</TabsTrigger>
@@ -258,13 +267,6 @@ export default function AdminPage() {
                         {renderAssetGrid('other')}
                     </TabsContent>
                 </Tabs>
-                <input 
-                    type="file" 
-                    ref={fileInputRef} 
-                    onChange={handleFileChange}
-                    className="hidden"
-                    accept="image/png, image/jpeg, image/svg+xml"
-                />
             </CardContent>
             <CardFooter>
                  <p className="text-xs text-muted-foreground">
