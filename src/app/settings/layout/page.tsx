@@ -69,9 +69,12 @@ export default function LayoutEditorPage() {
         if (settings.frame_color_transform) {
           setFrameStyle(settings.frame_color_transform);
         }
-        setSelectedWatermarkUrl(settings.watermark_url);
-        if (settings.watermark_style) {
-          setWatermarkStyle(settings.watermark_style);
+        // Only set watermark if the column exists in the response
+        if ('watermark_url' in settings) {
+            setSelectedWatermarkUrl(settings.watermark_url);
+        }
+        if ('watermark_style' in settings) {
+            setWatermarkStyle(settings.watermark_style);
         }
       }
 
@@ -91,27 +94,24 @@ export default function LayoutEditorPage() {
     fetchAssetsAndSettings();
   }, []);
   
-  const handleSaveSetting = async (key: string, value: any) => {
+  const handleSaveSetting = async (updates: Record<string, any>) => {
       if (isSaving) return;
       setIsSaving(true);
       
       try {
         const { error } = await supabase
             .from('settings')
-            .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
+            .upsert({ id: 1, ...updates }, { onConflict: 'id' });
         
         if (error) {
-            if (error.message.includes('column') && error.message.includes('does not exist')) {
-                 toast({ title: "Funcionalidad no disponible", description: `La columna '${key}' no existe en la base de datos. Los cambios visuales se aplicarán, pero no se guardarán permanentemente.`, variant: "default" });
-            } else {
-                throw error;
-            }
-        } else {
-            toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
-        }
+             throw error;
+        } 
+        
+        toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+         // Re-fetch to revert optimistic UI updates
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
@@ -137,7 +137,7 @@ export default function LayoutEditorPage() {
         } else {
             setSelectedWatermarkUrl(url);
         }
-        handleSaveSetting(dbKey, url);
+        handleSaveSetting({ [dbKey]: url });
     };
     
     const imageStyle: React.CSSProperties = {
@@ -227,7 +227,7 @@ export default function LayoutEditorPage() {
     const handleStyleChange = (newStyle: Partial<StyleProperties>) => {
         const updatedStyle = { ...(style || {}), ...newStyle };
         setStyle(updatedStyle);
-        handleSaveSetting(dbKey, updatedStyle);
+        handleSaveSetting({ [dbKey]: updatedStyle });
     }
     
     return (

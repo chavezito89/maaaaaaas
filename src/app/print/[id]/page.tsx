@@ -17,6 +17,11 @@ import { Separator } from '@/components/ui/separator';
 import { Printer } from 'lucide-react';
 
 // Define types for our data
+interface StyleProperties {
+  filter?: string;
+  opacity?: number;
+}
+
 interface Settings {
   doctor_name?: string;
   professional_id?: string;
@@ -29,7 +34,9 @@ interface Settings {
   signature_url?: string;
   page_layout?: string;
   frame_url?: string;
-  frame_color_transform?: { filter: string };
+  frame_color_transform?: StyleProperties;
+  watermark_url?: string;
+  watermark_style?: StyleProperties;
 }
 
 interface Prescription {
@@ -275,10 +282,31 @@ export default function PrintPage() {
     filter: settings.frame_color_transform?.filter || 'none',
     zIndex: 1,
   };
+
+  const watermarkContainerStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    zIndex: 2,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '60%', // Adjust size as needed
+    height: '60%', // Adjust size as needed
+  };
+
+  const watermarkStyle: React.CSSProperties = {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+    filter: settings.watermark_style?.filter || 'none',
+    opacity: settings.watermark_style?.opacity ?? 0.2, // Default opacity for watermark
+  };
   
   const contentStyle: React.CSSProperties = {
     position: 'relative',
-    zIndex: 2,
+    zIndex: 3,
     padding: '3rem', // equivalent to p-12
     fontFamily: 'sans-serif',
     display: 'flex',
@@ -313,6 +341,19 @@ export default function PrintPage() {
                 style={printableAreaStyle}
             >
                 <div style={frameStyle}></div>
+                
+                {settings.watermark_url && (
+                    <div style={watermarkContainerStyle}>
+                        <Image
+                            src={settings.watermark_url}
+                            alt="Watermark"
+                            width={500}
+                            height={500}
+                            style={watermarkStyle}
+                        />
+                    </div>
+                )}
+                
                 <div style={contentStyle}>
                     <header className="flex justify-between items-start">
                         <div className="text-left w-1/2">
@@ -393,5 +434,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-    
