@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -299,19 +300,23 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       )}
       
       <div style={contentStyle}>
-          <header className="flex justify-between items-start">
-              <div className="text-left w-1/2">
-                  {settings.logo_url && (
-                  <Image src={settings.logo_url} alt="Logo" width={500} height={500} className="mb-2" unoptimized/>
-                  )}
-                  <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
-              </div>
-              <div className="text-right w-1/2">
-                  <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
-                  <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
-                  <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                  <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
-                  <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+          <header className="text-center mb-4">
+              {settings.logo_url && (
+                  <div className="mb-4">
+                      <Image src={settings.logo_url} alt="Logo" width={500} height={500} className="mx-auto" unoptimized/>
+                  </div>
+              )}
+              <div className="flex justify-between items-start">
+                  <div className="text-left w-1/2">
+                    <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
+                  </div>
+                  <div className="text-right w-1/2">
+                      <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                      <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
+                      <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                      <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
+                      <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                  </div>
               </div>
           </header>
 
