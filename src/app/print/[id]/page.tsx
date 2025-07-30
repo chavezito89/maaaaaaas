@@ -126,6 +126,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
+    color: 'rgb(219 39 119)',
   };
   
   return (
@@ -280,7 +281,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    color: 'rgb(219 39 119)', // PINK COLOR FOR DEBUGGING
+    color: '#000000', 
   };
   
   return (
@@ -302,22 +303,22 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       
       <div style={contentStyle}>
           <header className="mb-4">
-            <div className="grid grid-cols-1">
+            <div className="grid grid-cols-1 gap-4">
               {settings.logo_url && (
                 <div className="mb-4">
-                  <img src={settings.logo_url} alt="Logo" className="w-[400px] h-auto mx-auto" />
+                  <img src={settings.logo_url} alt="Logo" className="w-[150px] h-auto" />
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4">
-                <div className="text-left">
-                  <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
+                <div className="text-left text-sm">
+                  <h2 className="font-bold text-lg text-pink-500">{settings.clinic_name || ''}</h2>
+                   <p className="">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
-                <div className="text-right">
-                  <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
-                  <p className="text-sm">{settings.specialty || 'Especialidad'}</p>
-                  <p className="text-sm">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                  <p className="text-sm">{settings.address || 'Dirección del consultorio'}</p>
-                  <p className="text-sm">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                <div className="text-right text-sm">
+                  <h1 className="font-bold text-xl text-pink-500">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                  <p className="">{settings.specialty || 'Especialidad'}</p>
+                  <p className="">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                  <p className="">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
                 </div>
               </div>
             </div>
@@ -326,23 +327,23 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <Separator className="my-6 border-gray-300" />
           
           <div className="grid grid-cols-3 gap-4 text-sm mb-6">
-              <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
-              <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
-              <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
-              <div><strong>Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
-              <div className="capitalize"><strong>Sexo:</strong> {prescription.patient_details.sex}</div>
+              <div><strong className="text-pink-500">Paciente:</strong> {prescription.patient_details.name}</div>
+              <div><strong className="text-pink-500">Edad:</strong> {prescription.patient_details.age} años</div>
+              <div><strong className="text-pink-500">Peso:</strong> {prescription.patient_details.weight} kg</div>
+              <div><strong className="text-pink-500">Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
+              <div className="capitalize"><strong className="text-pink-500">Sexo:</strong> {prescription.patient_details.sex}</div>
               <div>
-                  <strong>Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
+                  <strong className="text-pink-500">Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
               </div>
           </div>
 
           <Separator className="my-6 border-gray-300" />
 
           <div className="space-y-4 flex-grow">
-              <h3 className="font-bold text-lg mb-2">Rx. - LAYOUT 5</h3>
+              <h3 className="font-bold text-lg mb-2 text-pink-500">Rx. - Diseño 5</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
-                  <p className="font-semibold text-md">
+                  <p className="font-semibold text-md text-pink-500">
                   {index + 1}. {item.medication_details.name}
                   {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
                   {' - '}
@@ -355,7 +356,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   </div>
                   {item.medication_details.indications && (
                   <p className="text-sm mt-1 pl-4">
-                      Indicaciones: {item.medication_details.indications}
+                      <strong className="text-pink-500">Indicaciones:</strong> {item.medication_details.indications}
                   </p>
                   )}
               </div>
@@ -376,7 +377,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   <div className="h-24"></div>
               )}
               <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
-                  <p className="text-sm font-semibold">{settings.doctor_name || 'Firma del Médico'}</p>
+                  <p className="text-sm font-semibold text-pink-500">{settings.doctor_name || 'Firma del Médico'}</p>
               </div>
           </footer>
       </div>
