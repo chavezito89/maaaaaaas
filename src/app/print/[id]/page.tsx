@@ -38,7 +38,7 @@ interface Settings {
   signature_url?: string;
   page_layout?: string;
   frame_url?: string;
-  frame_color_transform?: StyleProperties;
+  frame_color_transform?: StyleProperties | null;
   watermark_url?: string;
   watermark_style?: StyleProperties;
   doctor_gender?: 'male' | 'female' | 'other';
@@ -324,26 +324,19 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       
       <div style={contentStyle}>
           <header className="mb-4">
-            <div className="grid grid-cols-1 gap-4">
-                <div className="mb-4">
+            <div className="flex justify-between items-center mb-4">
+                <div>
                   <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto" unoptimized/>
-                </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="text-left text-sm">
-                  <h2 className="font-bold text-lg" style={dynamicTextColor}>{settings.clinic_name || ''}</h2>
-                   <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
                 <div className="text-right text-sm">
                   <h1 className="font-bold text-xl" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                   <p className="text-black">{settings.specialty || 'Especialidad'}</p>
                   <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                   <div className="flex justify-end items-center gap-2 text-black">
-                      {settings.phone && <><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></>}
-                      {settings.phone && settings.email && <span>|</span>}
-                      {settings.email && <><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></>}
-                  </div>
                 </div>
-              </div>
+            </div>
+            <div className="text-center text-sm">
+              <h2 className="font-bold text-lg" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
+              <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
             </div>
           </header>
 
@@ -385,24 +378,32 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               </div>
               ))}
           </div>
-       <div className="mt-auto pb-8">
-            <footer>
-                {settings.signature_url ? (
-                <Image
-                    src={settings.signature_url}
-                    alt="Firma del Médico"
-                    width={200}
-                    height={100}
-                    className="mx-auto"
-                    unoptimized
-                />
-                ) : (
-                    <div className="h-24"></div>
-                )}
-                <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
-                    <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
-                </div>
-            </footer>
+       
+        <div className="pb-8">
+            <div className="mt-auto">
+                <footer>
+                    {settings.signature_url ? (
+                    <Image
+                        src={settings.signature_url}
+                        alt="Firma del Médico"
+                        width={200}
+                        height={100}
+                        className="mx-auto"
+                        unoptimized
+                    />
+                    ) : (
+                        <div className="h-24"></div>
+                    )}
+                    <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
+                        <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
+                    </div>
+                     <div className="flex justify-center items-center gap-4 text-black text-sm mt-4">
+                      {settings.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></div>}
+                      {settings.phone && settings.email && <span>|</span>}
+                      {settings.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></div>}
+                  </div>
+                </footer>
+            </div>
         </div>
       </div>
     </div>
