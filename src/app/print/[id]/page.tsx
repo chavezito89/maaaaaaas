@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils';
 interface StyleProperties {
   filter?: string;
   opacity?: number;
+  color?: string;
 }
 
 interface Settings {
@@ -244,6 +246,9 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
   const { prescription, settings } = data;
   const doctorTitle = getDoctorTitle(settings);
+  
+  const accentColor = settings.frame_color_transform?.color || '#F472B6'; // Default to pink if no color is set
+  const dynamicTextColor = { color: accentColor };
 
   const printableAreaStyle: React.CSSProperties = {
     position: 'relative',
@@ -325,17 +330,17 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                 </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-left text-sm">
-                  <h2 className="font-bold text-lg text-pink-500">{settings.clinic_name || ''}</h2>
+                  <h2 className="font-bold text-lg" style={dynamicTextColor}>{settings.clinic_name || ''}</h2>
                    <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
                 <div className="text-right text-sm">
-                  <h1 className="font-bold text-xl text-pink-500">{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
+                  <h1 className="font-bold text-xl" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                   <p className="text-black">{settings.specialty || 'Especialidad'}</p>
                   <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
                    <div className="flex justify-end items-center gap-2 text-black">
-                      {settings.phone && <><Phone className="w-3 h-3 text-pink-500"/><span>{settings.phone}</span></>}
+                      {settings.phone && <><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></>}
                       {settings.phone && settings.email && <span>|</span>}
-                      {settings.email && <><Mail className="w-3 h-3 text-pink-500"/><span>{settings.email}</span></>}
+                      {settings.email && <><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></>}
                   </div>
                 </div>
               </div>
@@ -345,27 +350,27 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <Separator className="my-6 border-gray-300" />
           
           <div className="grid grid-cols-3 gap-4 text-sm mb-6">
-              <div><strong className="text-pink-500">Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
-              <div><strong className="text-pink-500">Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
-              <div><strong className="text-pink-500">Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
-              <div><strong className="text-pink-500">Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
-              <div className="capitalize"><strong className="text-pink-500">Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
+              <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
+              <div><strong style={dynamicTextColor}>Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
+              <div><strong style={dynamicTextColor}>Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
+              <div><strong style={dynamicTextColor}>Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
+              <div className="capitalize"><strong style={dynamicTextColor}>Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
               <div>
-                  <strong className="text-pink-500">Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}</span>
+                  <strong style={dynamicTextColor}>Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}</span>
               </div>
           </div>
 
           <Separator className="my-6 border-gray-300" />
 
           <div className="space-y-4">
-              <h3 className="font-bold text-lg mb-2 text-pink-500">Rx.</h3>
+              <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md text-black">
-                  <span className="text-pink-500">{index + 1}. {item.medication_details.name}</span>
+                  <span style={dynamicTextColor}>{index + 1}. {item.medication_details.name}</span>
                   {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
                   {' - '}
-                  <span className="text-pink-500">{item.medication_details.dosage}</span>
+                  <span style={dynamicTextColor}>{item.medication_details.dosage}</span>
                   </p>
                   <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4 text-black">
                       <span>Vía: {item.medication_details.route}</span>
@@ -374,33 +379,31 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   </div>
                   {item.medication_details.indications && (
                   <p className="text-sm mt-1 pl-4">
-                      <strong className="text-pink-500">Indicaciones:</strong> <span className="text-black">{item.medication_details.indications}</span>
+                      <strong style={dynamicTextColor}>Indicaciones:</strong> <span className="text-black">{item.medication_details.indications}</span>
                   </p>
                   )}
               </div>
               ))}
           </div>
-        <div className="mt-auto">
-            <div className="pb-8">
-                <footer className="text-center">
-                    {settings.signature_url ? (
-                    <Image
-                        src={settings.signature_url}
-                        alt="Firma del Médico"
-                        width={200}
-                        height={100}
-                        className="mx-auto"
-                        unoptimized
-                    />
-                    ) : (
-                        <div className="h-24"></div>
-                    )}
-                    <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
-                        <p className="text-sm font-semibold text-pink-500">{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
-                    </div>
-                </footer>
-            </div>
-          </div>
+       <div className="mt-auto pb-8">
+            <footer>
+                {settings.signature_url ? (
+                <Image
+                    src={settings.signature_url}
+                    alt="Firma del Médico"
+                    width={200}
+                    height={100}
+                    className="mx-auto"
+                    unoptimized
+                />
+                ) : (
+                    <div className="h-24"></div>
+                )}
+                <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
+                    <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
+                </div>
+            </footer>
+        </div>
       </div>
     </div>
   );

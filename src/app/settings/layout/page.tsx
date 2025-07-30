@@ -31,6 +31,7 @@ interface GlobalAsset {
 interface StyleProperties {
     filter?: string;
     opacity?: number;
+    color?: string;
 }
 
 interface Settings {
@@ -259,15 +260,15 @@ export default function LayoutEditorPage() {
         handleSaveSetting({ [dbKey]: updatedStyle });
     }
     
-    const COLOR_FILTERS: Record<string, string | null> = {
-        'Original': null,
-        '#5DADE2': 'sepia(1) saturate(3) hue-rotate(180deg)', // Primary Blue
-        '#45B39D': 'sepia(1) saturate(4) hue-rotate(140deg)', // Accent Teal
-        '#AF7AC5': 'sepia(1) saturate(5) hue-rotate(240deg)', // Purple
-        '#F4D03F': 'sepia(1) saturate(5) hue-rotate(10deg)', // Yellow
-        '#E74C3C': 'sepia(1) saturate(6) hue-rotate(320deg)', // Red
-        '#34495E': 'grayscale(1) brightness(0.8)', // Dark Gray
-        '#BDC3C7': 'grayscale(1) contrast(0.8) brightness(1.2)', // Light Gray
+    const COLOR_FILTERS: Record<string, { filter: string | null, color: string | null }> = {
+        'Original': { filter: null, color: null },
+        'Azul Primario': { filter: 'sepia(1) saturate(3) hue-rotate(180deg)', color: '#5DADE2' },
+        'Verde Azulado': { filter: 'sepia(1) saturate(4) hue-rotate(140deg)', color: '#45B39D' },
+        'Púrpura': { filter: 'sepia(1) saturate(5) hue-rotate(240deg)', color: '#AF7AC5' },
+        'Amarillo': { filter: 'sepia(1) saturate(5) hue-rotate(10deg)', color: '#F4D03F' },
+        'Rojo': { filter: 'sepia(1) saturate(6) hue-rotate(320deg)', color: '#E74C3C' },
+        'Gris Oscuro': { filter: 'grayscale(1) brightness(0.8)', color: '#34495E' },
+        'Gris Claro': { filter: 'grayscale(1) contrast(0.8) brightness(1.2)', color: '#BDC3C7' },
     };
 
     return (
@@ -287,18 +288,18 @@ export default function LayoutEditorPage() {
                  <div>
                     <Label htmlFor={`color-${selectionKey}`} className="mb-2 block">Tono de Color</Label>
                     <div className="flex flex-wrap gap-2">
-                         {Object.entries(COLOR_FILTERS).map(([color, filterValue]) => {
-                             const isSelectedColor = style?.filter === filterValue;
+                         {Object.entries(COLOR_FILTERS).map(([name, { filter, color }]) => {
+                             const isSelectedColor = style?.filter === filter;
                             return (
                                 <button
-                                    key={color}
-                                    title={color}
-                                    onClick={() => handleStyleChange({ filter: filterValue || undefined })}
+                                    key={name}
+                                    title={name}
+                                    onClick={() => handleStyleChange({ filter: filter || undefined, color: color || undefined })}
                                     className={cn(
                                         "w-8 h-8 rounded-full border-2 transition-transform duration-200",
                                         isSelectedColor ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
                                     )}
-                                    style={{ backgroundColor: color !== 'Original' ? color : '#ffffff' }}
+                                    style={{ backgroundColor: color || '#ffffff' }}
                                 >
                                      {isSelectedColor && <CheckCircle className="w-4 h-4 text-white m-auto"/>}
                                 </button>
