@@ -91,7 +91,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     position: 'relative',
     backgroundColor: 'white',
     width: '100%',
-    aspectRatio: '11 / 8.5',
+    aspectRatio: '8.5 / 11',
     overflow: 'hidden',
   };
 
@@ -254,7 +254,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     position: 'relative',
     backgroundColor: 'white',
     width: '100%',
-    aspectRatio: '11 / 8.5',
+    aspectRatio: '8.5 / 11',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column'
@@ -355,7 +355,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4 pb-8">
+          <div className="space-y-4 flex-grow">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
@@ -380,7 +380,6 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           </div>
        
         <div className="mt-auto">
-            <div className="flex-grow"></div>
              <div className="pb-8">
                 <footer>
                     <div className="mt-auto">
@@ -529,7 +528,7 @@ export default function PrintPage() {
       setLoading(true);
 
       const { prescription } = data;
-      const doc = new jsPDF('l', 'mm', 'letter');
+      const doc = new jsPDF('p', 'mm', 'letter');
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
 
