@@ -28,14 +28,14 @@ interface FrameColorTransform {
     filter: string;
 }
 
-// Simple palette. Key is the display color, value is the hue-rotate degree.
+// Simple palette. Key is the display color, value is the CSS filter.
 const COLOR_PALETTE: Record<string, string> = {
     "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)", 
     "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
     "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)", // Purple
     "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)", // Pink
     "hsl(20 85% 60%)": "hue-rotate(-160deg) saturate(1.5)", // Orange
-    "hsl(0 85% 60%)": "hue-rotate(180deg) saturate(1.5)", // Red
+    "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)", // Red (Adjusted from 180deg)
     "hsl(0 0% 50%)": "saturate(0) brightness(1.2)", // Grayscale
 };
 
@@ -211,7 +211,7 @@ export default function LayoutEditorPage() {
                             onClick={() => handleSaveSetting('frame_color_transform', { filter: 'none' })}
                             className={cn(
                                 "w-10 h-10 rounded-full border-2 transition-transform duration-200 flex items-center justify-center bg-background",
-                                currentFilter === 'none' ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
+                                currentFilter === 'none' || !currentFilter ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
                             )}
                             title="Original"
                         >
