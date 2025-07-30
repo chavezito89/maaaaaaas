@@ -29,14 +29,14 @@ interface FrameColorTransform {
 }
 
 // Simple palette. Key is the display color, value is the hue-rotate degree.
-const COLOR_PALETTE: Record<string, number> = {
-    "hsl(var(--primary))": 0, // Default app blue
-    "hsl(var(--accent))": -40, // App accent green
-    "hsl(260 85% 65%)": 45, // Purple
-    "hsl(340 85% 65%)": 120, // Pink
-    "hsl(20 85% 60%)": -160, // Orange
-    "hsl(0 85% 60%)": 180, // Red
-    "hsl(0 0% 50%)": 0, // Grayscale (by desaturating)
+const COLOR_PALETTE: Record<string, string> = {
+    "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)", 
+    "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
+    "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)", // Purple
+    "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)", // Pink
+    "hsl(20 85% 60%)": "hue-rotate(-160deg) saturate(1.5)", // Orange
+    "hsl(0 85% 60%)": "hue-rotate(180deg) saturate(1.5)", // Red
+    "hsl(0 0% 50%)": "saturate(0) brightness(1.2)", // Grayscale
 };
 
 
@@ -187,9 +187,7 @@ export default function LayoutEditorPage() {
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-wrap gap-4">
-                        {Object.entries(COLOR_PALETTE).map(([color, hue]) => {
-                             const isGrayscale = color.includes('0%');
-                             const filterValue = isGrayscale ? `saturate(0) brightness(1.2)` : `hue-rotate(${hue}deg) saturate(1.5)`;
+                        {Object.entries(COLOR_PALETTE).map(([color, filterValue]) => {
                              const isSelected = currentFilter === filterValue;
 
                             return (
