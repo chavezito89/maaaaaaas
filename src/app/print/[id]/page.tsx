@@ -41,7 +41,6 @@ interface Settings {
   frame_color_transform?: StyleProperties | null;
   watermark_url?: string;
   watermark_style?: StyleProperties;
-  doctor_gender?: 'male' | 'female' | 'other';
 }
 
 interface Prescription {
@@ -72,12 +71,7 @@ interface FullPrescriptionData {
 }
 
 const getDoctorTitle = (settings: Settings) => {
-    if (!settings) return '';
-    switch (settings.doctor_gender) {
-        case 'male': return 'Dr. ';
-        case 'female': return 'Dra. ';
-        default: return '';
-    }
+    return 'Dr./Dra. ';
 };
 
 // =================================================================
@@ -325,11 +319,11 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       <div style={contentStyle}>
           <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
-                <div>
+                <div className="-mt-2">
                   <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto" unoptimized/>
                 </div>
                 <div className="text-right text-sm">
-                  <h1 className="font-bold text-xl" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
+                  <h1 className="font-bold text-2xl" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                   <p className="text-black">{settings.specialty || 'Especialidad'}</p>
                   <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
                 </div>
@@ -581,4 +575,3 @@ export default function PrintPage() {
   );
 }
 
-    
