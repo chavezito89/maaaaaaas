@@ -29,14 +29,13 @@ interface FrameColorTransform {
     filter: string;
 }
 
-// This type represents the columns that can be updated in the settings table.
-// We simplify this to only update 'frame_url' to avoid errors if other columns don't exist.
-type SettingKey = 'frame_url';
+type SettingKey = 'frame_url' | 'watermark_url' | 'frame_color_transform';
 
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
-  const [selectedUrl, setSelectedUrl] = React.useState<string | null>(null);
+  const [selectedFrameUrl, setSelectedFrameUrl] = React.useState<string | null>(null);
+  const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
   const [colorTransform, setColorTransform] = React.useState<FrameColorTransform | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -54,14 +53,15 @@ export default function LayoutEditorPage() {
 
       const { data: settings, error: settingsError } = await supabase
         .from("settings")
-        .select("frame_url, frame_color_transform")
+        .select("frame_url, watermark_url, frame_color_transform")
         .eq("id", 1)
         .single();
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
       
       if (settings) {
-        setSelectedUrl(settings.frame_url);
+        setSelectedFrameUrl(settings.frame_url);
+        setSelectedWatermarkUrl(settings.watermark_url);
         setColorTransform(settings.frame_color_transform as FrameColorTransform);
       }
 
@@ -81,7 +81,7 @@ export default function LayoutEditorPage() {
     fetchAssetsAndSettings();
   }, []);
   
-  const handleSaveSetting = async (key: SettingKey | 'frame_color_transform', value: any) => {
+  const handleSaveSetting = async (key: SettingKey, value: any) => {
       if (isSaving) return;
       setIsSaving(true);
       
@@ -93,7 +93,9 @@ export default function LayoutEditorPage() {
         if (error) throw error;
         
         if (key === 'frame_url') {
-            setSelectedUrl(value);
+            setSelectedFrameUrl(value);
+        } else if (key === 'watermark_url') {
+            setSelectedWatermarkUrl(value);
         } else if (key === 'frame_color_transform') {
             setColorTransform(value);
         }
@@ -107,9 +109,17 @@ export default function LayoutEditorPage() {
       }
   };
 
-  const renderAssetGrid = (category: GlobalAsset['category'], title: string, description: string) => {
-    const filteredAssets = assets.filter(asset => asset.category === category);
-    
+  const renderAssetGrid = (
+      category: GlobalAsset['category'], 
+      title: string, 
+      description: string,
+      selectionKey: 'frame' | 'watermark'
+  ) => {
+    const filteredAssets = assets.filter(asset => asset.category === category || (category === 'frame_half' && asset.category === 'frame_full'));
+    const isFrameSection = selectionKey === 'frame';
+    const selectedUrl = isFrameSection ? selectedFrameUrl : selectedWatermarkUrl;
+    const saveKey = isFrameSection ? 'frame_url' : 'watermark_url';
+
     return (
         <Card className="mb-8">
             <CardHeader>
@@ -118,11 +128,11 @@ export default function LayoutEditorPage() {
                         <CardTitle>{title}</CardTitle>
                         <CardDescription>{description}</CardDescription>
                     </div>
-                     {filteredAssets.some(a => a.url === selectedUrl) && (
+                     {selectedUrl && (
                         <Button 
                             variant="ghost" 
                             size="sm" 
-                            onClick={() => handleSaveSetting('frame_url', null)}
+                            onClick={() => handleSaveSetting(saveKey, null)}
                             disabled={isSaving}
                         >
                             <XCircle className="mr-2 h-4 w-4"/>
@@ -151,7 +161,7 @@ export default function LayoutEditorPage() {
                                     category === 'other' ? 'aspect-square' : 'aspect-[1/1.414]',
                                     selectedUrl === asset.url ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
                                 )}
-                                onClick={() => handleSaveSetting('frame_url', asset.url)}
+                                onClick={() => handleSaveSetting(saveKey, asset.url)}
                             >
                                 <Image
                                     src={asset.url}
@@ -160,7 +170,7 @@ export default function LayoutEditorPage() {
                                     height={category === 'other' ? 200 : 282}
                                     className="object-cover w-full h-full"
                                     unoptimized
-                                    style={{ filter: (category.includes('frame') && selectedUrl === asset.url) ? (colorTransform?.filter || 'none') : 'none' }}
+                                    style={{ filter: (isFrameSection && selectedUrl === asset.url) ? (colorTransform?.filter || 'none') : 'none' }}
                                 />
                                 {selectedUrl === asset.url && (
                                     <div className="absolute inset-0 bg-primary/40 flex items-center justify-center">
@@ -179,9 +189,9 @@ export default function LayoutEditorPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-            {renderAssetGrid('frame_full', 'Marcos de Página Completa', 'Elige un marco que ocupe toda la página.')}
-            {renderAssetGrid('frame_half', 'Marcos de Media Página', 'Elige un marco decorativo para la parte superior o inferior.')}
-            {renderAssetGrid('other', 'Marcas de Agua', 'Elige una imagen para usar como marca de agua en el fondo de la receta.')}
+            {renderAssetGrid('frame_full', 'Marcos de Página Completa', 'Elige un marco que ocupe toda la página.', 'frame')}
+            {renderAssetGrid('frame_half', 'Marcos de Media Página', 'Elige un marco decorativo para la parte superior o inferior.', 'frame')}
+            {renderAssetGrid('other', 'Marcas de Agua', 'Elige una imagen para usar como marca de agua en el fondo de la receta.', 'watermark')}
         </div>
         <div className="lg:col-span-1">
             <Card className="sticky top-6">
@@ -216,7 +226,7 @@ export default function LayoutEditorPage() {
                                 <button
                                     key={color}
                                     title={`Color ${color}`}
-                                    disabled={!selectedUrl}
+                                    disabled={!selectedFrameUrl}
                                     onClick={() => handleSaveSetting('frame_color_transform', { filter: filterValue })}
                                     className={cn(
                                         "w-10 h-10 rounded-full border-2 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
@@ -234,7 +244,7 @@ export default function LayoutEditorPage() {
                         size="sm" 
                         className="mt-4"
                         onClick={() => handleSaveSetting('frame_color_transform', null)}
-                        disabled={!colorTransform || !selectedUrl}
+                        disabled={!colorTransform || !selectedFrameUrl}
                     >
                         <XCircle className="mr-2 h-4 w-4"/>
                         Quitar Tinte
