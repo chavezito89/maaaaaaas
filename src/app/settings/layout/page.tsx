@@ -53,14 +53,13 @@ export default function LayoutEditorPage() {
 
       const { data: settings, error: settingsError } = await supabase
         .from("settings")
-        .select("*") // Use "*" to be more robust against missing columns
+        .select("*") 
         .eq("id", 1)
         .single();
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
       
       if (settings) {
-        // Check if properties exist before setting state
         if ('frame_url' in settings) {
           setSelectedFrameUrl(settings.frame_url);
         }
@@ -92,19 +91,26 @@ export default function LayoutEditorPage() {
       if (isSaving) return;
       setIsSaving(true);
       
+      // First, update the local state for immediate feedback
+      if (key === 'frame_url') {
+          setSelectedFrameUrl(value);
+      } else if (key === 'watermark_url') {
+          setSelectedWatermarkUrl(value);
+      } else if (key === 'frame_color_transform') {
+          setColorTransform(value);
+      }
+
       try {
         const { error } = await supabase
             .from('settings')
             .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
         
-        if (error) throw error;
-        
-        if (key === 'frame_url') {
-            setSelectedFrameUrl(value);
-        } else if (key === 'watermark_url') {
-            setSelectedWatermarkUrl(value);
-        } else if (key === 'frame_color_transform') {
-            setColorTransform(value);
+        if (error) {
+            // Revert state on error
+            if (key === 'frame_url') setSelectedFrameUrl(selectedFrameUrl);
+            if (key === 'watermark_url') setSelectedWatermarkUrl(selectedWatermarkUrl);
+            if (key === 'frame_color_transform') setColorTransform(colorTransform);
+            throw error;
         }
         
         toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
@@ -197,8 +203,8 @@ export default function LayoutEditorPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-            {renderAssetGrid(['frame_full', 'frame_half'], 'Marcos de Receta', 'Elige un marco que ocupe toda la página o solo una parte.', 'frame')}
-            {renderAssetGrid('other', 'Marcas de Agua', 'Elige una imagen para usar como marca de agua en el fondo de la receta.', 'watermark')}
+            {renderAssetGrid(['frame_full', 'frame_half'], 'Marcos de Receta', 'Elige un marco para tu receta.', 'frame')}
+            {renderAssetGrid('other', 'Marcas de Agua', 'Elige una imagen para usar como marca de agua.', 'watermark')}
         </div>
         <div className="lg:col-span-1">
             <Card className="sticky top-6">
@@ -262,3 +268,5 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
+
+    
