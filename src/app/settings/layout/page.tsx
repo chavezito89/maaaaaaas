@@ -34,6 +34,7 @@ interface StyleProperties {
 
 interface Settings {
   id: number;
+  page_layout?: string;
   frame_url?: string | null;
   frame_color_transform?: StyleProperties | null;
   watermark_url?: string | null;
@@ -127,6 +128,20 @@ export default function LayoutEditorPage() {
       }
   };
 
+  const onSelectFrame = (asset: GlobalAsset | null) => {
+    const url = asset?.url || null;
+    const layoutId = asset ? `${asset.id}${asset.category === 'frame_half' ? 'h' : ''}` : 'default';
+
+    setSelectedFrameUrl(url);
+    
+    const updates: Partial<Settings> = {
+        frame_url: url,
+        page_layout: layoutId,
+    };
+    
+    handleSaveSetting(updates);
+  };
+  
   const renderAssetGrid = (
       categories: Array<GlobalAsset['category']>, 
       title: string, 
@@ -139,21 +154,13 @@ export default function LayoutEditorPage() {
     const selectedUrl = isFrame ? selectedFrameUrl : selectedWatermarkUrl;
     const style = isFrame ? frameStyle : watermarkStyle;
 
-    const onSelect = (url: string | null) => {
-        const updates: Partial<Settings> = {};
+    const onSelect = (asset: GlobalAsset | null) => {
         if (isFrame) {
-            setSelectedFrameUrl(url);
-            updates['frame_url'] = url;
+            onSelectFrame(asset);
         } else {
+            const url = asset?.url || null;
             setSelectedWatermarkUrl(url);
-            if(settings && 'watermark_url' in settings) {
-              updates['watermark_url'] = url;
-            } else if (url) {
-               toast({ title: "Advertencia", description: "La columna 'watermark_url' no existe en la BD. La selección es solo visual.", variant: "destructive" });
-            }
-        }
-        if (Object.keys(updates).length > 0) {
-            handleSaveSetting(updates);
+            handleSaveSetting({ watermark_url: url });
         }
     };
     
@@ -197,6 +204,7 @@ export default function LayoutEditorPage() {
                     <div className={cn("grid gap-4", !isFrame ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
                         {filteredAssets.map((asset) => {
                             const isSelected = selectedUrl === asset.url;
+                            const layoutId = isFrame ? `${asset.id}${asset.category === 'frame_half' ? 'h' : ''}` : null;
                             return (
                                 <div
                                     key={asset.id}
@@ -205,7 +213,7 @@ export default function LayoutEditorPage() {
                                         !isFrame ? 'aspect-square' : 'aspect-[1/1.414]',
                                         isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
                                     )}
-                                    onClick={() => onSelect(asset.url)}
+                                    onClick={() => onSelect(asset)}
                                 >
                                     <Image
                                         src={asset.url}
@@ -219,6 +227,11 @@ export default function LayoutEditorPage() {
                                     {isSelected && (
                                         <div className="absolute inset-0 bg-primary/40 flex items-center justify-center">
                                             <CheckCircle className="h-10 w-10 text-white drop-shadow-lg" />
+                                        </div>
+                                    )}
+                                    {layoutId && (
+                                        <div className="absolute top-1 right-1 bg-black/50 text-white text-xs font-mono px-1.5 py-0.5 rounded-md">
+                                            Layout: {layoutId}
                                         </div>
                                     )}
                                 </div>
@@ -244,14 +257,20 @@ export default function LayoutEditorPage() {
     const handleStyleChange = (newStyle: Partial<StyleProperties>) => {
         const updatedStyle = { ...(style || {}), ...newStyle };
         setStyle(updatedStyle);
-
-        if (settings && dbKey in settings) {
-            handleSaveSetting({ [dbKey]: updatedStyle });
-        } else {
-             toast({ title: "Advertencia", description: `La columna '${dbKey}' no existe. El cambio es solo visual.`, variant: "destructive" });
-        }
+        handleSaveSetting({ [dbKey]: updatedStyle });
     }
     
+    const COLOR_FILTERS: Record<string, string | null> = {
+        'Original': null,
+        '#5DADE2': 'sepia(1) saturate(3) hue-rotate(180deg)', // Primary Blue
+        '#45B39D': 'sepia(1) saturate(4) hue-rotate(140deg)', // Accent Teal
+        '#AF7AC5': 'sepia(1) saturate(5) hue-rotate(240deg)', // Purple
+        '#F4D03F': 'sepia(1) saturate(5) hue-rotate(10deg)', // Yellow
+        '#E74C3C': 'sepia(1) saturate(6) hue-rotate(320deg)', // Red
+        '#34495E': 'grayscale(1) brightness(0.8)', // Dark Gray
+        '#BDC3C7': 'grayscale(1) contrast(0.8) brightness(1.2)', // Light Gray
+    };
+
     return (
         <Card className="sticky top-6">
             <CardHeader>
@@ -268,32 +287,21 @@ export default function LayoutEditorPage() {
             <CardContent className="space-y-6">
                  <div>
                     <Label htmlFor={`color-${selectionKey}`} className="mb-2 block">Tono de Color</Label>
-                    <div className="flex flex-wrap gap-4">
-                        {Object.entries({
-                            "Original": null,
-                            "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)",
-                            "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
-                            "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)",
-                            "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)",
-                            "hsl(25 95% 53%)": "hue-rotate(-185deg) saturate(1.8) brightness(1.1)",
-                            "hsl(0 0% 50%)": "saturate(0) brightness(1.2)",
-                            "hsl(145 63% 49%)": "hue-rotate(-90deg) saturate(1.2) brightness(1.1)",
-                        }).map(([color, filterValue]) => {
+                    <div className="flex flex-wrap gap-2">
+                         {Object.entries(COLOR_FILTERS).map(([color, filterValue]) => {
                              const isSelectedColor = style?.filter === filterValue;
                             return (
                                 <button
                                     key={color}
-                                    title={`Color ${color}`}
+                                    title={color}
                                     onClick={() => handleStyleChange({ filter: filterValue || undefined })}
                                     className={cn(
-                                        "w-10 h-10 rounded-full border-2 transition-transform duration-200",
-                                        isSelectedColor ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110',
-                                        color === 'Original' && 'bg-white text-xs flex items-center justify-center text-center leading-tight'
+                                        "w-8 h-8 rounded-full border-2 transition-transform duration-200",
+                                        isSelectedColor ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
                                     )}
-                                    style={{ backgroundColor: color !== 'Original' ? color : undefined }}
+                                    style={{ backgroundColor: color !== 'Original' ? color : '#ffffff' }}
                                 >
                                      {isSelectedColor && <CheckCircle className="w-4 h-4 text-white m-auto"/>}
-                                     {color === 'Original' && !style?.filter && <span className="text-black">Original</span>}
                                 </button>
                             );
                         })}
@@ -328,5 +336,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    
