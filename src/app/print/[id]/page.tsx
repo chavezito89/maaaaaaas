@@ -134,7 +134,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     position: 'relative',
     zIndex: 3,
     padding: '3rem', // equivalent to p-12
-    fontFamily: 'sans-serif',
+    fontFamily: 'Manrope, sans-serif',
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
@@ -247,7 +247,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
   const { prescription, settings } = data;
   const doctorTitle = getDoctorTitle(settings);
   
-  const accentColor = settings.frame_color_transform?.color || '#F472B6'; // Default to pink if no color is set
+  const accentColor = settings.frame_color_transform?.color || '#5DADE2';
   const dynamicTextColor = { color: accentColor };
 
   const printableAreaStyle: React.CSSProperties = {
@@ -299,7 +299,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     position: 'relative',
     zIndex: 3,
     padding: '3rem', // equivalent to p-12
-    fontFamily: 'sans-serif',
+    fontFamily: 'Manrope, sans-serif',
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
@@ -381,28 +381,31 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
        
         <div className="pb-8">
             <div className="mt-auto">
-                <footer>
-                    {settings.signature_url ? (
-                    <Image
-                        src={settings.signature_url}
-                        alt="Firma del Médico"
-                        width={200}
-                        height={100}
-                        className="mx-auto"
-                        unoptimized
-                    />
-                    ) : (
-                        <div className="h-24"></div>
-                    )}
-                    <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
-                        <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
-                    </div>
-                     <div className="flex justify-center items-center gap-4 text-black text-sm mt-4">
-                      {settings.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></div>}
-                      {settings.phone && settings.email && <span>|</span>}
-                      {settings.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></div>}
-                  </div>
-                </footer>
+                <div className="flex-grow"></div>
+                 <div className="pb-8">
+                    <footer>
+                        {settings.signature_url ? (
+                        <Image
+                            src={settings.signature_url}
+                            alt="Firma del Médico"
+                            width={200}
+                            height={100}
+                            className="mx-auto"
+                            unoptimized
+                        />
+                        ) : (
+                            <div className="h-24"></div>
+                        )}
+                        <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
+                            <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
+                        </div>
+                         <div className="flex justify-center items-center gap-4 text-black text-sm mt-4">
+                          {settings.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></div>}
+                          {settings.phone && settings.email && <span>|</span>}
+                          {settings.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></div>}
+                      </div>
+                    </footer>
+                </div>
             </div>
         </div>
       </div>
@@ -486,6 +489,39 @@ export default function PrintPage() {
     fetchPrescriptionData();
   }, [id]);
 
+  const getFontEmbedCss = async () => {
+    try {
+      const fontUrl = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
+      const cssResponse = await fetch(fontUrl);
+      if (!cssResponse.ok) return '';
+
+      const cssText = await cssResponse.text();
+      
+      const fontFaces = await Promise.all(
+        cssText.match(/@font-face\s*{[^}]+}/g)?.map(async (rule) => {
+          const urlMatch = rule.match(/url\(([^)]+)\)/);
+          if (!urlMatch) return rule;
+
+          const fontUrl = urlMatch[1].replace(/['"]/g, '');
+          const fontResponse = await fetch(fontUrl);
+          if (!fontResponse.ok) return rule;
+
+          const fontBuffer = await fontResponse.arrayBuffer();
+          const base64Font = btoa(new Uint8Array(fontBuffer).reduce((data, byte) => data + String.fromCharCode(byte), ''));
+          const mimeType = fontResponse.headers.get('content-type') || 'font/woff2';
+
+          return rule.replace(urlMatch[0], `url('data:${mimeType};base64,${base64Font}')`);
+        }) || []
+      );
+      
+      return fontFaces.join('\n');
+    } catch (e) {
+      console.error("Error fetching or embedding fonts:", e);
+      return '';
+    }
+  };
+
+
   const generatePdf = async () => {
       if (!data) return;
       setLoading(true);
@@ -498,117 +534,22 @@ export default function PrintPage() {
       const doctorTitle = getDoctorTitle(settings);
 
       try {
-        // 1. Add Frame - PDF generation does not support CSS filters directly.
-        // We capture the transformed image from the DOM instead.
-        if (settings.frame_url) {
-            const frameElement = document.getElementById('pdf-frame-container');
-            if (frameElement) {
-                const dataUrl = await toPng(frameElement, { cacheBust: true, pixelRatio: 2 });
-                doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
-            }
+        const fontEmbedCss = await getFontEmbedCss();
+        
+        if (printRef.current) {
+            const dataUrl = await toPng(printRef.current, { 
+                cacheBust: true, 
+                pixelRatio: 2,
+                fontEmbedCss: fontEmbedCss
+            });
+            doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
         }
         
-        // 2. Add Header
-        if (settings.logo_url) {
-             const response = await fetch(settings.logo_url);
-             const blob = await response.blob();
-             const reader = new FileReader();
-             const dataUrl = await new Promise(resolve => {
-                 reader.onload = () => resolve(reader.result);
-                 reader.readAsDataURL(blob);
-             });
-            doc.addImage(dataUrl as string, 'PNG', margin, margin, 20, 20);
-        }
-        doc.setFontSize(14).setFont('helvetica', 'bold');
-        doc.text(doctorTitle + (settings.doctor_name || 'Dr. Nombre Apellido'), pageWidth - margin, margin + 5, { align: 'right' });
-        doc.setFontSize(9).setFont('helvetica', 'normal');
-        doc.text(settings.specialty || 'Especialidad', pageWidth - margin, margin + 10, { align: 'right' });
-        doc.text(`Céd. Prof. ${settings.professional_id || '0000000'}`, pageWidth - margin, margin + 14, { align: 'right' });
-        doc.text(settings.address || 'Dirección del consultorio', pageWidth - margin, margin + 18, { align: 'right' });
-        
-        const phoneEmailText = [];
-        if (settings.phone) phoneEmailText.push(`Tel: ${settings.phone}`);
-        if (settings.email) phoneEmailText.push(`Email: ${settings.email}`);
-        doc.text(phoneEmailText.join(' | '), pageWidth - margin, margin + 22, { align: 'right' });
-
-        // 3. Patient Info
-        let yPos = margin + 40;
-        doc.setDrawColor(200);
-        doc.line(margin, yPos - 5, pageWidth - margin, yPos - 5);
-        
-        doc.setFontSize(10);
-        doc.text(`Paciente: ${prescription.patient_details.name}`, margin, yPos);
-        doc.text(`Fecha: ${format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}`, pageWidth - margin, yPos, { align: 'right'});
-        yPos += 6;
-        doc.text(`Edad: ${prescription.patient_details.age} años`, margin, yPos);
-        doc.text(`Peso: ${prescription.patient_details.weight} kg`, margin + 60, yPos);
-        doc.text(`Sexo: ${prescription.patient_details.sex}`, margin + 90, yPos);
-        yPos += 6;
-        doc.text(`Folio: RX-${String(prescription.id).padStart(6, '0')}`, margin, yPos);
-
-        yPos += 10;
-        doc.line(margin, yPos - 5, pageWidth - margin, yPos - 5);
-        
-        // 4. Medications Table
-        doc.setFontSize(12).setFont('helvetica', 'bold');
-        doc.text('Rx.', margin, yPos);
-        yPos += 5;
-        
-        const tableBody = prescription.prescription_items.map((item, index) => {
-            const med = item.medication_details;
-            const name = `${index + 1}. ${med.name}${med.commercialName ? ` (${med.commercialName})` : ''} - ${med.dosage}`;
-            const details = `Vía: ${med.route} | Frecuencia: ${med.frequency} | Duración: ${med.duration}`;
-            const indications = med.indications ? `Indicaciones: ${med.indications}` : '';
-            return [name, `${details}\n${indications}`];
-        });
-
-        autoTable(doc, {
-            startY: yPos,
-            body: tableBody,
-            theme: 'plain',
-            styles: {
-                font: 'helvetica',
-                fontSize: 10,
-                cellPadding: 2,
-            },
-            columnStyles: {
-                0: { fontStyle: 'bold' },
-            },
-            didParseCell: (data) => {
-                if (data.column.index === 0) {
-                     data.cell.styles.fontStyle = 'bold';
-                }
-                 if (data.column.index === 1 && data.cell.text.length > 1) {
-                    const lines = data.cell.text[0].split('\n');
-                    if (lines[1]) { // If indications exist
-                         // This is tricky, autotable doesn't support easy multi-styling in one cell
-                         // We are keeping it simple for now.
-                    }
-                }
-            }
-        });
-
-        // 5. Signature
-        const finalY = (doc as any).lastAutoTable.finalY || pageHeight - 40;
-        if (settings.signature_url) {
-             const response = await fetch(settings.signature_url);
-             const blob = await response.blob();
-             const reader = new FileReader();
-             const dataUrl = await new Promise(resolve => {
-                 reader.onload = () => resolve(reader.result);
-                 reader.readAsDataURL(blob);
-             });
-            doc.addImage(dataUrl as string, 'PNG', (pageWidth/2) - 25, finalY + 15, 50, 25);
-        }
-        doc.line((pageWidth/2) - 40, finalY + 45, (pageWidth/2) + 40, finalY + 45);
-        doc.setFontSize(10).text(doctorTitle + (settings.doctor_name || 'Firma del Médico'), pageWidth / 2, finalY + 50, { align: 'center'});
-
-        // 6. Save
         doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
 
       } catch (err: any) {
          console.error('oops, something went wrong!', err);
-         setError('No se pudo generar el PDF. ' + err);
+         setError('No se pudo generar el PDF. ' + err.message);
       } finally {
         setLoading(false);
       }
