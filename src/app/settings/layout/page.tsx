@@ -66,10 +66,10 @@ export default function LayoutEditorPage() {
       
       if (settings) {
         setSelectedFrameUrl(settings.frame_url);
-        // Use frame_color_transform as it was the previous column for styles
-        setFrameStyle(settings.frame_color_transform || { opacity: 1 });
+        if (settings.frame_color_transform) {
+          setFrameStyle(settings.frame_color_transform);
+        }
         setSelectedWatermarkUrl(settings.watermark_url);
-        // This will be handled client side if column doesn't exist.
         if (settings.watermark_style) {
           setWatermarkStyle(settings.watermark_style);
         }
@@ -101,9 +101,8 @@ export default function LayoutEditorPage() {
             .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
         
         if (error) {
-            // Check if the error is because the column doesn't exist
             if (error.message.includes('column') && error.message.includes('does not exist')) {
-                 toast({ title: "Funcionalidad limitada", description: `La columna '${key}' no existe. Los cambios visuales se aplicarán, pero no se guardarán.`, variant: "default" });
+                 toast({ title: "Funcionalidad no disponible", description: `La columna '${key}' no existe en la base de datos. Los cambios visuales se aplicarán, pero no se guardarán permanentemente.`, variant: "default" });
             } else {
                 throw error;
             }
@@ -113,7 +112,6 @@ export default function LayoutEditorPage() {
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-         // Re-fetch to revert optimistic updates on error
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
@@ -142,6 +140,11 @@ export default function LayoutEditorPage() {
         handleSaveSetting(dbKey, url);
     };
     
+    const imageStyle: React.CSSProperties = {
+        filter: style?.filter || 'none',
+        opacity: style?.opacity ?? 1,
+    };
+
     return (
         <Card className="mb-8">
             <CardHeader>
@@ -177,13 +180,6 @@ export default function LayoutEditorPage() {
                     <div className={cn("grid gap-4", !isFrame ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
                         {filteredAssets.map((asset) => {
                             const isSelected = selectedUrl === asset.url;
-                            
-                            const imageStyle: React.CSSProperties = {};
-                            if (isSelected) {
-                                imageStyle.filter = style?.filter || 'none';
-                                imageStyle.opacity = style?.opacity ?? 1;
-                            }
-
                             return (
                                 <div
                                     key={asset.id}
@@ -224,10 +220,8 @@ export default function LayoutEditorPage() {
     selectionKey: 'frame' | 'watermark'
   ) => {
     const isFrame = selectionKey === 'frame';
-    const selectedUrl = isFrame ? selectedFrameUrl : selectedWatermarkUrl;
     const style = isFrame ? frameStyle : watermarkStyle;
     const setStyle = isFrame ? setFrameStyle : setWatermarkStyle;
-    // For now, only frames can save color transforms because of DB schema
     const dbKey = isFrame ? 'frame_color_transform' : 'watermark_style';
 
     const handleStyleChange = (newStyle: Partial<StyleProperties>) => {
@@ -235,8 +229,7 @@ export default function LayoutEditorPage() {
         setStyle(updatedStyle);
         handleSaveSetting(dbKey, updatedStyle);
     }
-    const isSelected = !!selectedUrl;
-
+    
     return (
         <Card className="sticky top-6">
             <CardHeader>
@@ -269,10 +262,9 @@ export default function LayoutEditorPage() {
                                 <button
                                     key={color}
                                     title={`Color ${color}`}
-                                    disabled={!isSelected}
                                     onClick={() => handleStyleChange({ filter: filterValue || undefined })}
                                     className={cn(
-                                        "w-10 h-10 rounded-full border-2 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
+                                        "w-10 h-10 rounded-full border-2 transition-transform duration-200",
                                         isSelectedColor ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110',
                                         color === 'Original' && 'bg-white text-xs flex items-center justify-center text-center leading-tight'
                                     )}
@@ -294,7 +286,6 @@ export default function LayoutEditorPage() {
                     step={0.05}
                     value={[style?.opacity ?? 1]}
                     onValueChange={(value) => handleStyleChange({ opacity: value[0] })}
-                    disabled={!isSelected}
                   />
                 </div>
             </CardContent>
