@@ -32,9 +32,18 @@ interface StyleProperties {
     opacity?: number;
 }
 
+interface Settings {
+  id: number;
+  frame_url?: string | null;
+  watermark_url?: string | null;
+  frame_color_transform?: StyleProperties | null;
+  watermark_style?: StyleProperties | null;
+}
+
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
+  const [settings, setSettings] = React.useState<Settings | null>(null);
   
   const [selectedFrameUrl, setSelectedFrameUrl] = React.useState<string | null>(null);
   const [frameStyle, setFrameStyle] = React.useState<StyleProperties>({ opacity: 1 });
@@ -56,7 +65,7 @@ export default function LayoutEditorPage() {
       if (assetsError) throw assetsError;
       setAssets(assetsData || []);
 
-      const { data: settings, error: settingsError } = await supabase
+      const { data: settingsData, error: settingsError } = await supabase
         .from("settings")
         .select("*") 
         .eq("id", 1)
@@ -64,16 +73,17 @@ export default function LayoutEditorPage() {
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
       
-      if (settings) {
-        setSelectedFrameUrl(settings.frame_url);
-        if (settings.frame_color_transform) {
-          setFrameStyle(settings.frame_color_transform);
+      if (settingsData) {
+        setSettings(settingsData);
+        setSelectedFrameUrl(settingsData.frame_url);
+        if (settingsData.frame_color_transform) {
+          setFrameStyle(settingsData.frame_color_transform);
         }
-        if ('watermark_url' in settings) {
-            setSelectedWatermarkUrl(settings.watermark_url);
+        if (settingsData.watermark_url) {
+            setSelectedWatermarkUrl(settingsData.watermark_url);
         }
-        if ('watermark_style' in settings) {
-            setWatermarkStyle(settings.watermark_style);
+        if (settingsData.watermark_style) {
+            setWatermarkStyle(settingsData.watermark_style);
         }
       }
 
@@ -93,7 +103,7 @@ export default function LayoutEditorPage() {
     fetchAssetsAndSettings();
   }, []);
   
-  const handleSaveSetting = async (updates: Record<string, any>) => {
+  const handleSaveSetting = async (updates: Partial<Settings>) => {
       if (isSaving) return;
       setIsSaving(true);
       
@@ -130,7 +140,7 @@ export default function LayoutEditorPage() {
     const style = isFrame ? frameStyle : watermarkStyle;
 
     const onSelect = (url: string | null) => {
-        const updates: Record<string, any> = {};
+        const updates: Partial<Settings> = {};
         if (isFrame) {
             setSelectedFrameUrl(url);
             updates['frame_url'] = url;
@@ -138,9 +148,15 @@ export default function LayoutEditorPage() {
             setSelectedWatermarkUrl(url);
             // This key might not exist in the DB, but we attempt to save.
             // The user must add the column for it to work.
-            updates['watermark_url'] = url;
+            if(settings && 'watermark_url' in settings) {
+              updates['watermark_url'] = url;
+            } else if (url) {
+               toast({ title: "Advertencia", description: "La columna 'watermark_url' no existe en la BD. La selección es solo visual.", variant: "destructive" });
+            }
         }
-        handleSaveSetting(updates);
+        if (Object.keys(updates).length > 0) {
+            handleSaveSetting(updates);
+        }
     };
     
     const imageStyle: React.CSSProperties = {
@@ -230,7 +246,13 @@ export default function LayoutEditorPage() {
     const handleStyleChange = (newStyle: Partial<StyleProperties>) => {
         const updatedStyle = { ...(style || {}), ...newStyle };
         setStyle(updatedStyle);
-        handleSaveSetting({ [dbKey]: updatedStyle });
+
+        // Only save if the corresponding column exists in the fetched settings
+        if (settings && dbKey in settings) {
+            handleSaveSetting({ [dbKey]: updatedStyle });
+        } else {
+             toast({ title: "Advertencia", description: `La columna '${dbKey}' no existe. El cambio es solo visual.`, variant: "destructive" });
+        }
     }
     
     return (
