@@ -77,10 +77,6 @@ export default function AdminPage() {
     fetchAssets();
   }, []);
 
-  const handleUploadClick = () => {
-      fileInputRef.current?.click();
-  }
-
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) {
@@ -94,7 +90,7 @@ export default function AdminPage() {
 
     try {
       setIsUploading(true);
-      const fileName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+      const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
       const filePath = `global/${currentCategory}/${Date.now()}_${fileName}`;
       
       const { error: uploadError } = await supabase.storage
@@ -138,11 +134,11 @@ export default function AdminPage() {
   
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
-        const url = new URL(asset.url);
         // This is a more robust way to get the path, Supabase URLs can be complex
+        const url = new URL(asset.url);
         const pathStartIndex = url.pathname.indexOf('/assets/');
         if (pathStartIndex === -1) {
-             throw new Error("No se pudo extraer la ruta del archivo de la URL. (delimitador /assets/ no encontrado)");
+            throw new Error("No se pudo extraer la ruta del archivo de la URL. (delimitador /assets/ no encontrado)");
         }
         const filePath = decodeURIComponent(url.pathname.substring(pathStartIndex + '/assets/'.length));
 
@@ -180,7 +176,7 @@ export default function AdminPage() {
                 <div className="text-muted-foreground">
                     {filteredAssets.length} recurso(s)
                 </div>
-                <Button onClick={handleUploadClick} disabled={isUploading}>
+                <Button onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
                     <Upload className="mr-2 h-4 w-4"/>
                     {isUploading ? 'Subiendo...' : `Subir a ${category.replace('_', ' ')}`}
                 </Button>
