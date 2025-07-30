@@ -88,8 +88,9 @@ export default function AdminPage() {
         return;
     }
 
+    setIsUploading(true);
+
     try {
-      setIsUploading(true);
       const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
       const filePath = `global/${currentCategory}/${Date.now()}_${fileName}`;
       
@@ -134,11 +135,10 @@ export default function AdminPage() {
   
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
-        // This is a more robust way to get the path, Supabase URLs can be complex
         const url = new URL(asset.url);
         const pathStartIndex = url.pathname.indexOf('/assets/');
         if (pathStartIndex === -1) {
-            throw new Error("No se pudo extraer la ruta del archivo de la URL. (delimitador /assets/ no encontrado)");
+            throw new Error("No se pudo extraer la ruta del archivo de la URL.");
         }
         const filePath = decodeURIComponent(url.pathname.substring(pathStartIndex + '/assets/'.length));
 
