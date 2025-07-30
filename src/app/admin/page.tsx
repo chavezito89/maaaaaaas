@@ -55,6 +55,7 @@ export default function AdminPage() {
 
   const fetchAssets = async () => {
     setLoading(true);
+    console.log("Fetching assets...");
     try {
       const { data, error } = await supabase
         .from("global_assets")
@@ -63,7 +64,9 @@ export default function AdminPage() {
 
       if (error) throw error;
       setAssets(data || []);
+      console.log("Assets fetched successfully:", data);
     } catch (error: any) {
+      console.error("Failed to fetch assets:", error);
       toast({
         title: "Error",
         description: "No se pudieron cargar los recursos. " + error.message,
@@ -79,15 +82,23 @@ export default function AdminPage() {
   }, []);
 
   const handleUploadClick = () => {
+      console.log(`Upload button clicked. Current category tab is: ${currentCategory}`);
       fileInputRef.current?.click();
   }
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      console.log("No file selected.");
+      return;
+    }
+    
+    console.log("handleFileChange triggered. File:", file.name);
+    console.log(`Using category from state: "${currentCategory}"`);
 
     if (!currentCategory) {
         toast({ title: "Error", description: "No se ha seleccionado una categoría.", variant: "destructive" });
+        console.error("No category selected in state.");
         return;
     }
 
@@ -95,24 +106,37 @@ export default function AdminPage() {
       setIsUploading(true);
       const fileName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
       const filePath = `global/${currentCategory}/${Date.now()}_${fileName}`;
+      console.log(`Attempting to upload to storage path: ${filePath}`);
 
       const { error: uploadError } = await supabase.storage
         .from("assets")
         .upload(filePath, file);
 
-      if (uploadError) throw uploadError;
+      if (uploadError) {
+        console.error("Supabase storage upload error:", uploadError);
+        throw uploadError;
+      }
+      console.log("File uploaded to storage successfully.");
 
       const { data: publicUrlData } = supabase.storage
         .from("assets")
         .getPublicUrl(filePath);
         
       const url = publicUrlData.publicUrl;
+      console.log(`Public URL obtained: ${url}`);
+
+      const assetToInsert = { name: fileName, url: url, category: currentCategory };
+      console.log("Attempting to insert into 'global_assets' table:", assetToInsert);
 
       const { error: dbError } = await supabase
         .from("global_assets")
-        .insert({ name: fileName, url: url, category: currentCategory });
+        .insert(assetToInsert);
       
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error("Supabase database insert error:", dbError);
+        throw dbError;
+      }
+      console.log("Record inserted into database successfully.");
 
       toast({ title: "Éxito", description: "Recurso subido y registrado correctamente." });
       await fetchAssets(); // Refresh asset list
@@ -127,6 +151,7 @@ export default function AdminPage() {
   
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
+        console.log("Attempting to delete asset:", asset);
         const url = new URL(asset.url);
         // This is a more robust way to get the path
         const pathSegments = url.pathname.split('/');
@@ -135,27 +160,35 @@ export default function AdminPage() {
             throw new Error("No se pudo extraer la ruta del archivo de la URL.");
         }
         const filePath = pathSegments.slice(assetsBucketIndex + 1).join('/');
+        console.log(`Extracted file path for deletion: ${filePath}`);
+
 
         const { error: storageError } = await supabase.storage
             .from('assets')
             .remove([decodeURIComponent(filePath)]);
         
         if (storageError && storageError.message !== 'The resource was not found') {
+            console.error("Storage deletion error:", storageError);
             throw storageError;
         }
+        console.log("File deleted from storage (or did not exist).");
 
         const { error: dbError } = await supabase
             .from('global_assets')
             .delete()
             .eq('id', asset.id);
 
-        if (dbError) throw dbError;
+        if (dbError) {
+          console.error("Database deletion error:", dbError);
+          throw dbError;
+        }
+        console.log("Record deleted from database.");
 
         toast({ title: 'Eliminado', description: 'El recurso ha sido eliminado.' });
         setAssets(assets.filter(a => a.id !== asset.id));
 
     } catch (error: any) {
-        console.error("Error deleting asset:", error);
+        console.error("Full error in handleDeleteAsset:", error);
         toast({ title: "Error al eliminar", description: error.message, variant: "destructive" });
     }
   };
