@@ -334,8 +334,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                 </div>
             </div>
             <div className="text-center text-sm">
-              <h2 className="font-bold text-lg" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
               <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
+              <h2 className="font-bold text-lg" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
             </div>
           </header>
 
@@ -527,7 +527,11 @@ export default function PrintPage() {
       setLoading(true);
 
       const { prescription } = data;
-      const doc = new jsPDF('p', 'mm', 'letter');
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'letter'
+      });
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
 
