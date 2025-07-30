@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -299,25 +300,26 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       )}
       
       <div style={contentStyle}>
-          <header className="text-center mb-4">
+          <header className="mb-4">
+            <div className="grid grid-cols-1">
               {settings.logo_url && (
-                  <div className="mb-4">
-                      {/* Using a standard img tag for better control over sizing */}
-                      <img src={settings.logo_url} alt="Logo" className="w-full h-auto" />
-                  </div>
+                <div className="mb-4 justify-self-center">
+                  <img src={settings.logo_url} alt="Logo" className="h-auto w-3/4 mx-auto" />
+                </div>
               )}
-              <div className="flex justify-between items-start">
-                  <div className="text-left w-1/2">
-                    <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
-                  </div>
-                  <div className="text-right w-1/2">
-                      <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
-                      <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
-                      <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                      <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
-                      <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
-                  </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="text-left">
+                  <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
+                </div>
+                <div className="text-right">
+                  <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                  <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
+                  <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                  <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
+                  <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                </div>
               </div>
+            </div>
           </header>
 
           <Separator className="my-6 border-gray-300" />
