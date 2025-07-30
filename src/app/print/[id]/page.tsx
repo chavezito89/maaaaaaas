@@ -126,7 +126,6 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    color: 'rgb(219 39 119)', // PINK COLOR FOR DEBUGGING
   };
   
   return (
@@ -281,6 +280,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
+    color: 'rgb(219 39 119)', // PINK COLOR FOR DEBUGGING
   };
   
   return (
