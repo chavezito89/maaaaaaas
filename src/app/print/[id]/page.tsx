@@ -91,7 +91,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     position: 'relative',
     backgroundColor: 'white',
     width: '100%',
-    aspectRatio: '1 / 1.414',
+    aspectRatio: '11 / 8.5',
     overflow: 'hidden',
   };
 
@@ -254,7 +254,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     position: 'relative',
     backgroundColor: 'white',
     width: '100%',
-    aspectRatio: '1 / 1.414',
+    aspectRatio: '11 / 8.5',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column'
@@ -355,7 +355,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4 flex-grow pb-8">
+          <div className="space-y-4 pb-8">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
@@ -379,12 +379,12 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
        
-        <div className="pb-8">
-            <div className="mt-auto">
-                <div className="flex-grow"></div>
-                 <div className="pb-8">
-                    <footer>
-                        <div className="mt-auto pt-16">
+        <div className="mt-auto">
+            <div className="flex-grow"></div>
+             <div className="pb-8">
+                <footer>
+                    <div className="mt-auto">
+                        <div className="pt-16">
                             {settings.signature_url ? (
                             <Image
                                 src={settings.signature_url}
@@ -401,13 +401,13 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                                 <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
                             </div>
                         </div>
-                         <div className="flex justify-center items-center gap-4 text-black text-sm mt-4">
-                          {settings.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></div>}
-                          {settings.phone && settings.email && <span>|</span>}
-                          {settings.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></div>}
-                      </div>
-                    </footer>
-                </div>
+                    </div>
+                     <div className="flex justify-center items-center gap-4 text-black text-sm mt-4">
+                      {settings.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></div>}
+                      {settings.phone && settings.email && <span>|</span>}
+                      {settings.email && <div className="flex items-center gap-1"><Mail className="w-3 h-3" style={dynamicTextColor}/><span>{settings.email}</span></div>}
+                  </div>
+                </footer>
             </div>
         </div>
       </div>
@@ -528,12 +528,10 @@ export default function PrintPage() {
       if (!data) return;
       setLoading(true);
 
-      const { prescription, settings } = data;
-      const doc = new jsPDF('p', 'mm', 'a4');
+      const { prescription } = data;
+      const doc = new jsPDF('l', 'mm', 'letter');
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 15;
-      const doctorTitle = getDoctorTitle(settings);
 
       try {
         const fontEmbedCss = await getFontEmbedCss();
