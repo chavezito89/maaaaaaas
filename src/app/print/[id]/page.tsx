@@ -306,7 +306,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
             <div className="grid grid-cols-1 gap-4">
               {settings.logo_url && (
                 <div className="mb-4">
-                  <img src={settings.logo_url} alt="Logo" className="w-[150px] h-auto" />
+                  <img src={settings.logo_url} alt="Logo" className="w-[250px] h-auto" />
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4">
@@ -629,3 +629,4 @@ export default function PrintPage() {
     </div>
   );
 }
+
