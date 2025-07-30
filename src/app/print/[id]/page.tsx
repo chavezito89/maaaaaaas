@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -336,7 +335,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4 flex-grow pb-0 -mt-7">
+          <div className="space-y-4">
               <h3 className="font-bold text-lg mb-2 text-pink-500">Rx. - Diseño 5</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
@@ -360,23 +359,25 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
 
-          <footer className="text-center">
-              {settings.signature_url ? (
-              <Image
-                  src={settings.signature_url}
-                  alt="Firma del Médico"
-                  width={200}
-                  height={100}
-                  className="mx-auto"
-                  unoptimized
-              />
-              ) : (
-                  <div className="h-24"></div>
-              )}
-              <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
-                  <p className="text-sm font-semibold text-pink-500">{settings.doctor_name || 'Firma del Médico'}</p>
-              </div>
-          </footer>
+          <div className="mt-auto pb-16">
+            <footer className="text-center">
+                {settings.signature_url ? (
+                <Image
+                    src={settings.signature_url}
+                    alt="Firma del Médico"
+                    width={200}
+                    height={100}
+                    className="mx-auto"
+                    unoptimized
+                />
+                ) : (
+                    <div className="h-24"></div>
+                )}
+                <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
+                    <p className="text-sm font-semibold text-pink-500">{settings.doctor_name || 'Firma del Médico'}</p>
+                </div>
+            </footer>
+          </div>
       </div>
     </div>
   );
@@ -626,3 +627,5 @@ export default function PrintPage() {
     </div>
   );
 }
+
+    
