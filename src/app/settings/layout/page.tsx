@@ -130,7 +130,10 @@ export default function LayoutEditorPage() {
 
   const onSelectFrame = (asset: GlobalAsset | null) => {
     const url = asset?.url || null;
-    const layoutId = asset ? `${asset.id}${asset.category === 'frame_half' ? 'h' : ''}` : 'default';
+    let layoutId = '1'; // Default layout
+    if (asset) {
+        layoutId = asset.id.toString();
+    }
 
     setSelectedFrameUrl(url);
     
@@ -204,7 +207,7 @@ export default function LayoutEditorPage() {
                     <div className={cn("grid gap-4", !isFrame ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
                         {filteredAssets.map((asset) => {
                             const isSelected = selectedUrl === asset.url;
-                            const layoutId = isFrame ? `${asset.id}${asset.category === 'frame_half' ? 'h' : ''}` : null;
+                            const layoutId = isFrame ? asset.id.toString() : null;
                             return (
                                 <div
                                     key={asset.id}
