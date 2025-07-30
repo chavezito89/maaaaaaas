@@ -113,27 +113,39 @@ export default function AdminPage() {
   
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
-        // Extract file path from URL
-        const urlPath = new URL(asset.url).pathname;
-        const filePath = urlPath.substring(urlPath.indexOf('/assets/') + '/assets/'.length);
+        // Extract file path from URL more robustly
+        const url = new URL(asset.url);
+        // The path in storage is the part of the URL after `/object/public/assets/`
+        const filePath = url.pathname.split('/assets/')[1];
 
-        // 1. Delete from DB
+        if (!filePath) {
+            throw new Error("No se pudo extraer la ruta del archivo de la URL.");
+        }
+
+        // 1. Delete from Storage first
+        const { error: storageError } = await supabase.storage
+            .from('assets')
+            .remove([filePath]);
+        
+        // If file doesn't exist in storage, log it but proceed to delete from DB
+        if (storageError && storageError.message !== 'The resource was not found') {
+            throw storageError;
+        }
+
+        // 2. Delete from DB
         const { error: dbError } = await supabase
             .from('global_assets')
             .delete()
             .eq('id', asset.id);
+
         if (dbError) throw dbError;
 
-        // 2. Delete from Storage
-        const { error: storageError } = await supabase.storage
-            .from('assets')
-            .remove([filePath]);
-        if (storageError) throw storageError;
 
         toast({ title: 'Eliminado', description: 'El recurso ha sido eliminado.' });
         setAssets(assets.filter(a => a.id !== asset.id));
 
     } catch (error: any) {
+        console.error("Error deleting asset:", error);
         toast({ title: "Error al eliminar", description: error.message, variant: "destructive" });
     }
   };
@@ -222,5 +234,3 @@ export default function AdminPage() {
     </div>
   );
 }
-
-    
