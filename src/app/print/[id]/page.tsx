@@ -303,8 +303,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <header className="mb-4">
             <div className="grid grid-cols-1">
               {settings.logo_url && (
-                <div className="mb-4 justify-self-center">
-                  <img src={settings.logo_url} alt="Logo" className="h-auto w-3/4 mx-auto" />
+                <div className="mb-4">
+                  <img src={settings.logo_url} alt="Logo" className="w-[400px] h-auto mx-auto" />
                 </div>
               )}
               <div className="grid grid-cols-2 gap-4">
@@ -496,7 +496,7 @@ export default function PrintPage() {
         doc.text(settings.specialty || 'Especialidad', pageWidth - margin, margin + 10, { align: 'right' });
         doc.text(`Céd. Prof. ${settings.professional_id || '0000000'}`, pageWidth - margin, margin + 14, { align: 'right' });
         doc.text(settings.address || 'Dirección del consultorio', pageWidth - margin, margin + 18, { align: 'right' });
-        doc.text(`Tel: ${settings.phone || ''} | Email: {settings.email || ''}`, pageWidth - margin, margin + 22, { align: 'right' });
+        doc.text(`Tel: {settings.phone || ''} | Email: {settings.email || ''}`, pageWidth - margin, margin + 22, { align: 'right' });
 
         // 3. Patient Info
         let yPos = margin + 40;
