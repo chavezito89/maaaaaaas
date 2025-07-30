@@ -302,7 +302,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <header className="flex justify-between items-start">
               <div className="text-left w-1/2">
                   {settings.logo_url && (
-                  <Image src={settings.logo_url} alt="Logo" width={120} height={120} className="mb-2" unoptimized/>
+                  <Image src={settings.logo_url} alt="Logo" width={500} height={500} className="mb-2" unoptimized/>
                   )}
                   <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
               </div>
