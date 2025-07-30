@@ -90,12 +90,18 @@ export default function LayoutEditorPage() {
   const handleSaveSetting = async (key: 'frame_url' | 'frame_color_transform', value: any) => {
       if (isSaving) return;
       setIsSaving(true);
+      
       try {
+        const updateData = { id: 1, [key]: value };
+        
         const { error } = await supabase
             .from('settings')
-            .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
+            .upsert(updateData, { onConflict: 'id' });
         
-        if (error) throw error;
+        if (error) {
+            console.error("Supabase error:", error);
+            throw error;
+        }
         
         if (key === 'frame_url') {
             setSelectedFrameUrl(value);
@@ -103,10 +109,11 @@ export default function LayoutEditorPage() {
         if (key === 'frame_color_transform') {
             setColorTransform(value);
         }
+        
         toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
 
       } catch (error: any) {
-         toast({ title: "Error al guardar", description: error.message, variant: "destructive" });
+         toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
       } finally {
         setIsSaving(false);
       }
@@ -219,5 +226,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    
