@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -48,6 +49,7 @@ export default function LayoutEditorPage() {
   
   const [selectedFrameUrl, setSelectedFrameUrl] = React.useState<string | null>(null);
   const [frameStyle, setFrameStyle] = React.useState<StyleProperties>({ opacity: 1 });
+  const [selectedLayoutId, setSelectedLayoutId] = React.useState<string | null>('1');
 
   const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
   const [watermarkStyle, setWatermarkStyle] = React.useState<StyleProperties>({ opacity: 0.2 });
@@ -77,6 +79,7 @@ export default function LayoutEditorPage() {
       if (settingsData) {
         setSettings(settingsData);
         setSelectedFrameUrl(settingsData.frame_url);
+        setSelectedLayoutId(settingsData.page_layout || '1');
         if (settingsData.frame_color_transform) {
           setFrameStyle(settingsData.frame_color_transform);
         }
@@ -130,17 +133,12 @@ export default function LayoutEditorPage() {
 
   const onSelectFrame = (asset: GlobalAsset | null) => {
     const url = asset?.url || null;
-    // The layoutId is simply the asset's ID as a string.
-    const layoutId = asset ? asset.id.toString() : '1'; // Default to '1' if null
+    const layoutId = asset ? asset.id.toString() : '1';
 
     setSelectedFrameUrl(url);
+    setSelectedLayoutId(layoutId);
     
-    const updates: Partial<Settings> = {
-        frame_url: url,
-        page_layout: layoutId,
-    };
-    
-    handleSaveSetting(updates);
+    handleSaveSetting({ frame_url: url, page_layout: layoutId });
   };
   
   const renderAssetGrid = (
@@ -204,7 +202,7 @@ export default function LayoutEditorPage() {
                 ) : (
                     <div className={cn("grid gap-4", !isFrame ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
                         {filteredAssets.map((asset) => {
-                            const isSelected = selectedUrl === asset.url;
+                            const isSelected = isFrame ? selectedLayoutId === asset.id.toString() : selectedUrl === asset.url;
                             const layoutId = isFrame ? asset.id.toString() : null;
                             return (
                                 <div
@@ -222,7 +220,7 @@ export default function LayoutEditorPage() {
                                         width={200}
                                         height={!isFrame ? 200 : 282}
                                         className="object-cover w-full h-full"
-                                        style={imageStyle}
+                                        style={isFrame && isSelected ? imageStyle : {}}
                                         unoptimized
                                     />
                                     {isSelected && (
