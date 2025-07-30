@@ -40,7 +40,7 @@ export default function LayoutEditorPage() {
   const [frameStyle, setFrameStyle] = React.useState<StyleProperties>({ opacity: 1 });
 
   const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
-  const [watermarkStyle, setWatermarkStyle] = React.useState<StyleProperties>({ opacity: 1 });
+  const [watermarkStyle, setWatermarkStyle] = React.useState<StyleProperties>({ opacity: 0.2 });
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -69,7 +69,6 @@ export default function LayoutEditorPage() {
         if (settings.frame_color_transform) {
           setFrameStyle(settings.frame_color_transform);
         }
-        // Only set watermark if the column exists in the response
         if ('watermark_url' in settings) {
             setSelectedWatermarkUrl(settings.watermark_url);
         }
@@ -131,13 +130,17 @@ export default function LayoutEditorPage() {
     const style = isFrame ? frameStyle : watermarkStyle;
 
     const onSelect = (url: string | null) => {
-        const dbKey = isFrame ? 'frame_url' : 'watermark_url';
+        const updates: Record<string, any> = {};
         if (isFrame) {
             setSelectedFrameUrl(url);
+            updates['frame_url'] = url;
         } else {
             setSelectedWatermarkUrl(url);
+            // This key might not exist in the DB, but we attempt to save.
+            // The user must add the column for it to work.
+            updates['watermark_url'] = url;
         }
-        handleSaveSetting({ [dbKey]: url });
+        handleSaveSetting(updates);
     };
     
     const imageStyle: React.CSSProperties = {
@@ -284,7 +287,7 @@ export default function LayoutEditorPage() {
                     min={0}
                     max={1}
                     step={0.05}
-                    value={[style?.opacity ?? 1]}
+                    value={[style?.opacity ?? (isFrame ? 1 : 0.2)]}
                     onValueChange={(value) => handleStyleChange({ opacity: value[0] })}
                   />
                 </div>
