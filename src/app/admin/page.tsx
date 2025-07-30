@@ -42,7 +42,7 @@ interface GlobalAsset {
   category: string;
 }
 
-type AssetCategory = 'frame_full' | 'frame_half' | 'asset';
+type AssetCategory = 'frame_full' | 'frame_half' | 'other';
 
 
 export default function AdminPage() {
@@ -232,7 +232,7 @@ export default function AdminPage() {
                     <TabsList>
                         <TabsTrigger value="frame_full">Marcos de Página Completa</TabsTrigger>
                         <TabsTrigger value="frame_half">Marcos de Media Página</TabsTrigger>
-                        <TabsTrigger value="asset">Otros Recursos</TabsTrigger>
+                        <TabsTrigger value="other">Otros Recursos</TabsTrigger>
                     </TabsList>
                     <TabsContent value="frame_full">
                         {renderAssetGrid('frame_full')}
@@ -240,8 +240,8 @@ export default function AdminPage() {
                     <TabsContent value="frame_half">
                         {renderAssetGrid('frame_half')}
                     </TabsContent>
-                    <TabsContent value="asset">
-                        {renderAssetGrid('asset')}
+                    <TabsContent value="other">
+                        {renderAssetGrid('other')}
                     </TabsContent>
                 </Tabs>
                 <input 
