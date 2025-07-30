@@ -49,7 +49,7 @@ export default function AdminPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [isUploading, setIsUploading] = React.useState<boolean>(false);
+  const [isUploading, setIsUploading] = React.useState<Record<string, boolean>>({});
   
   const fetchAssets = async () => {
     setLoading(true);
@@ -82,7 +82,7 @@ export default function AdminPage() {
       return;
     }
     
-    setIsUploading(true);
+    setIsUploading(prev => ({...prev, [category]: true}));
 
     try {
       const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
@@ -122,7 +122,7 @@ export default function AdminPage() {
     } catch (error: any) {
       toast({ title: "Error al subir", description: "No se pudo subir el recurso. " + error.message, variant: "destructive" });
     } finally {
-      setIsUploading(false);
+      setIsUploading(prev => ({...prev, [category]: false}));
        if (event.target) {
         event.target.value = "";
       }
@@ -132,7 +132,9 @@ export default function AdminPage() {
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
         const urlPath = new URL(asset.url).pathname;
-        const filePath = urlPath.substring(urlPath.indexOf('/global/'));
+        // The path in supabase storage is everything after `/public/assets/`
+        // e.g. /storage/v1/object/public/assets/global/other/123.png -> global/other/123.png
+        const filePath = urlPath.substring(urlPath.indexOf('/assets/') + '/assets/'.length);
         
         if (!filePath) {
              throw new Error("No se pudo extraer la ruta del archivo de la URL.");
@@ -142,6 +144,7 @@ export default function AdminPage() {
             .from('assets')
             .remove([filePath]);
         
+        // Don't throw error if file is already deleted, just continue to delete DB record
         if (storageError && storageError.message !== 'The resource was not found') {
             throw storageError;
         }
@@ -166,6 +169,7 @@ export default function AdminPage() {
   const renderAssetGrid = (category: AssetCategory) => {
     const filteredAssets = assets.filter(asset => asset.category === category);
     const categoryName = category.replace('_', ' ');
+    const uploading = isUploading[category];
 
     return (
         <div className="mt-6">
@@ -176,20 +180,20 @@ export default function AdminPage() {
                 <Label
                   htmlFor={`upload-${category}`}
                   className={
-                    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-75 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2" +
-                    (isUploading ? " disabled:opacity-75 cursor-not-allowed" : " cursor-pointer")
+                    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-75 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 " +
+                    (uploading ? " opacity-75 cursor-not-allowed" : " cursor-pointer")
                   }
                 >
                   <Upload className="mr-2 h-4 w-4"/>
-                  {isUploading ? 'Subiendo...' : `Subir a ${categoryName}`}
+                  {uploading ? 'Subiendo...' : `Subir a ${categoryName}`}
                 </Label>
                 <Input
                   id={`upload-${category}`}
                   type="file"
                   className="hidden"
                   onChange={(e) => handleFileChange(e, category)}
-                  disabled={isUploading}
-                  accept="image/png, image/jpeg, image/svg+xml"
+                  disabled={uploading}
+                  accept="image/png, image/jpeg, image/svg+xml, image/webp"
                 />
             </div>
              {loading && assets.length === 0 ? (
