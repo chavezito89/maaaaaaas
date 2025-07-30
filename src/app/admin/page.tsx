@@ -86,7 +86,6 @@ export default function AdminPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    // The currentCategory state is used here, which is the key fix.
     if (!currentCategory) {
         toast({ title: "Error", description: "No se ha seleccionado una categoría.", variant: "destructive" });
         return;
@@ -131,17 +130,16 @@ export default function AdminPage() {
         const url = new URL(asset.url);
         // This is a more robust way to get the path
         const pathSegments = url.pathname.split('/');
-        const assetsIndex = pathSegments.findIndex(segment => segment === 'assets');
-        if (assetsIndex === -1 || assetsIndex + 1 >= pathSegments.length) {
+        const assetsBucketIndex = pathSegments.findIndex(segment => segment === 'assets');
+        if (assetsBucketIndex === -1 || assetsBucketIndex + 1 >= pathSegments.length) {
             throw new Error("No se pudo extraer la ruta del archivo de la URL.");
         }
-        const filePath = pathSegments.slice(assetsIndex + 1).join('/');
+        const filePath = pathSegments.slice(assetsBucketIndex + 1).join('/');
 
         const { error: storageError } = await supabase.storage
             .from('assets')
             .remove([decodeURIComponent(filePath)]);
         
-        // Ignore if file doesn't exist in storage, it might be an orphaned DB entry
         if (storageError && storageError.message !== 'The resource was not found') {
             throw storageError;
         }
@@ -194,6 +192,7 @@ export default function AdminPage() {
                                 width={200}
                                 height={282}
                                 className="object-cover w-full h-full aspect-[1/1.414]"
+                                unoptimized
                             />
                             <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white p-2 text-xs truncate transition-opacity duration-300 opacity-0 group-hover:opacity-100">
                                 {asset.name}
