@@ -362,7 +362,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4">
+          <div className="space-y-4 flex-grow pb-8">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
@@ -658,5 +658,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-    
