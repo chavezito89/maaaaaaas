@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -303,7 +302,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <header className="text-center mb-4">
               {settings.logo_url && (
                   <div className="mb-4">
-                      <Image src={settings.logo_url} alt="Logo" width={500} height={500} className="mx-auto" unoptimized/>
+                      {/* Using a standard img tag for better control over sizing */}
+                      <img src={settings.logo_url} alt="Logo" className="w-full h-auto" />
                   </div>
               )}
               <div className="flex justify-between items-start">
