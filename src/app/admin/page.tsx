@@ -120,7 +120,7 @@ export default function AdminPage() {
       await fetchAssets(); 
 
     } catch (error: any) {
-      toast({ title: "Error al subir", description: error.message, variant: "destructive" });
+      toast({ title: "Error al subir", description: "No se pudo subir el recurso. " + error.message, variant: "destructive" });
     } finally {
       setIsUploading(false);
        if (event.target) {
@@ -131,8 +131,9 @@ export default function AdminPage() {
   
   const handleDeleteAsset = async (asset: GlobalAsset) => {
     try {
-        const url = new URL(asset.url);
-        const filePath = url.pathname.split('/public/assets/')[1];
+        const urlPath = new URL(asset.url).pathname;
+        const filePath = urlPath.substring(urlPath.indexOf('/global/'));
+        
         if (!filePath) {
              throw new Error("No se pudo extraer la ruta del archivo de la URL.");
         }
