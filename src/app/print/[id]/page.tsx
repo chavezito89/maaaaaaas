@@ -126,7 +126,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
-    color: 'rgb(219 39 119)',
+    color: 'black',
   };
   
   return (
@@ -336,7 +336,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4">
+          <div className="space-y-4 flex-grow pb-8">
               <h3 className="font-bold text-lg mb-2 text-pink-500">Rx. - Diseño 5</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
@@ -360,7 +360,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
 
-          <footer className="pt-16 text-center">
+          <footer className="text-center">
               {settings.signature_url ? (
               <Image
                   src={settings.signature_url}
@@ -626,6 +626,7 @@ export default function PrintPage() {
     </div>
   );
 }
+
 
 
 
