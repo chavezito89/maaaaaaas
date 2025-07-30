@@ -78,7 +78,7 @@ export default function LayoutEditorPage() {
 
       const { data: settings, error: settingsError } = await supabase
         .from("settings")
-        .select("frame_url, frame_half_url, watermark_url, frame_color_transform")
+        .select("*")
         .eq("id", 1)
         .single();
 
@@ -262,5 +262,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    
