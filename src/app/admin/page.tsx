@@ -86,6 +86,12 @@ export default function AdminPage() {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    // The currentCategory state is used here, which is the key fix.
+    if (!currentCategory) {
+        toast({ title: "Error", description: "No se ha seleccionado una categoría.", variant: "destructive" });
+        return;
+    }
+
     try {
       setIsUploading(true);
       const fileName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '_');
