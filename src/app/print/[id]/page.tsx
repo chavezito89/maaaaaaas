@@ -41,6 +41,7 @@ interface Settings {
   frame_color_transform?: StyleProperties | null;
   watermark_url?: string;
   watermark_style?: StyleProperties;
+  doctor_gender?: 'male' | 'female' | 'other';
 }
 
 interface Prescription {
@@ -71,7 +72,11 @@ interface FullPrescriptionData {
 }
 
 const getDoctorTitle = (settings: Settings) => {
-    return 'Dr./Dra. ';
+    switch (settings.doctor_gender) {
+        case 'male': return 'Dr. ';
+        case 'female': return 'Dra. ';
+        default: return '';
+    }
 };
 
 // =================================================================
@@ -574,3 +579,5 @@ export default function PrintPage() {
     </div>
   );
 }
+
+    
