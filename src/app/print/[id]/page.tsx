@@ -247,7 +247,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
   const { prescription, settings } = data;
   const doctorTitle = getDoctorTitle(settings);
   
-  const accentColor = settings.frame_color_transform?.color || '#5DADE2';
+  const accentColor = settings.frame_color_transform?.color || '#E54879'; // Pinkish default
   const dynamicTextColor = { color: accentColor };
 
   const printableAreaStyle: React.CSSProperties = {
@@ -384,20 +384,22 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                 <div className="flex-grow"></div>
                  <div className="pb-8">
                     <footer>
-                        {settings.signature_url ? (
-                        <Image
-                            src={settings.signature_url}
-                            alt="Firma del Médico"
-                            width={200}
-                            height={100}
-                            className="mx-auto"
-                            unoptimized
-                        />
-                        ) : (
-                            <div className="h-24"></div>
-                        )}
-                        <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
-                            <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
+                        <div className="mt-auto pt-16">
+                            {settings.signature_url ? (
+                            <Image
+                                src={settings.signature_url}
+                                alt="Firma del Médico"
+                                width={200}
+                                height={100}
+                                className="mx-auto"
+                                unoptimized
+                            />
+                            ) : (
+                                <div className="h-24"></div>
+                            )}
+                            <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1 text-center">
+                                <p className="text-sm font-semibold" style={dynamicTextColor}>{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
+                            </div>
                         </div>
                          <div className="flex justify-center items-center gap-4 text-black text-sm mt-4">
                           {settings.phone && <div className="flex items-center gap-1"><Phone className="w-3 h-3" style={dynamicTextColor}/><span>{settings.phone}</span></div>}
@@ -567,23 +569,6 @@ export default function PrintPage() {
   if (!data) {
     return <div className="flex h-screen items-center justify-center">No se encontró la receta.</div>;
   }
-  
-  const { settings } = data;
-  
-   // A hidden container to generate the PDF from, ensuring styles are applied
-  const pdfFrameGeneratorStyle: React.CSSProperties = {
-      position: 'absolute',
-      width: '827px', // A4 width in pixels at 96 DPI
-      height: '1169px', // A4 height in pixels at 96 DPI
-      top: '-9999px',
-      left: '-9999px',
-      zIndex: -10,
-      backgroundImage: settings.frame_url ? `url(${settings.frame_url})` : 'none',
-      backgroundSize: '100% 100%',
-      backgroundRepeat: 'no-repeat',
-      filter: settings.frame_color_transform?.filter || 'none',
-      opacity: settings.frame_color_transform?.opacity || 1,
-  };
 
   return (
     <div className="bg-gray-100 min-h-screen p-4 sm:p-8">
@@ -595,8 +580,6 @@ export default function PrintPage() {
         <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg">
             <LayoutSelector data={data} printRef={printRef} />
         </div>
-        {/* This div is used only for generating the PDF with the colored frame */}
-        <div id="pdf-frame-container" style={pdfFrameGeneratorStyle}></div>
     </div>
   );
 }
