@@ -21,6 +21,13 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/lib/supabase";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 
 interface Settings {
@@ -35,6 +42,7 @@ interface Settings {
   signature_url?: string;
   logo_url?: string;
   frame_url?: string; // This will now be set from the layout editor
+  doctor_gender?: 'male' | 'female' | 'other';
 }
 
 export default function SettingsPage() {
@@ -69,6 +77,10 @@ export default function SettingsPage() {
     const { id, value } = e.target;
     setSettings((prev) => ({ ...prev, [id]: value }));
   };
+
+  const handleSelectChange = (value: 'male' | 'female' | 'other') => {
+    setSettings((prev) => ({ ...prev, doctor_gender: value }));
+  };
   
   const clearSignature = () => {
     sigCanvas.current?.clear();
@@ -76,7 +88,7 @@ export default function SettingsPage() {
 
   const uploadFile = async (file: File, folder: string) => {
     const fileName = file.name;
-    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\-_]/g, '_');
+    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
     
     const { error } = await supabase.storage
@@ -167,9 +179,24 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
-            <div className="grid gap-2">
-              <Label htmlFor="doctor_name">Nombre Completo</Label>
-              <Input id="doctor_name" placeholder="Dr. Juan Pérez" value={settings.doctor_name || ''} onChange={handleInputChange}/>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="doctor_name">Nombre Completo</Label>
+                  <Input id="doctor_name" placeholder="Dr. Juan Pérez" value={settings.doctor_name || ''} onChange={handleInputChange}/>
+                </div>
+                 <div className="grid gap-2">
+                  <Label htmlFor="doctor_gender">Género</Label>
+                   <Select onValueChange={handleSelectChange} value={settings.doctor_gender || 'other'}>
+                      <SelectTrigger id="doctor_gender">
+                        <SelectValue placeholder="Seleccione el género" />
+                      </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="male">Masculino</SelectItem>
+                      <SelectItem value="female">Femenino</SelectItem>
+                      <SelectItem value="other">No especificar</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">

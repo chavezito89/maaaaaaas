@@ -3,7 +3,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { PlusCircle, UserSearch, X, Search } from "lucide-react";
+import { PlusCircle, UserSearch, X, Search, Phone, Mail } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from 'next/navigation';
 
@@ -72,6 +72,8 @@ interface Settings {
   phone?: string;
   logo_url?: string;
   signature_url?: string;
+  email?: string;
+  doctor_gender?: 'male' | 'female' | 'other';
 }
 
 interface Patient {
@@ -514,6 +516,15 @@ function PreviewWatcher({ form }: { form: any }) {
   React.useEffect(() => {
     setCurrentDate(new Date().toLocaleDateString('es-MX'));
   }, []);
+  
+  const getDoctorTitle = () => {
+    if (!settings) return '';
+    switch (settings.doctor_gender) {
+        case 'male': return 'Dr. ';
+        case 'female': return 'Dra. ';
+        default: return '';
+    }
+  };
 
 
   return (
@@ -521,12 +532,17 @@ function PreviewWatcher({ form }: { form: any }) {
       <div className="space-y-4 text-sm">
         <div className="text-center">
             {settings?.logo_url && <Image src={settings.logo_url} alt="Logo" width={80} height={80} className="mx-auto mb-2"/>}
-            <h3 className="font-bold text-lg">{settings?.doctor_name || "Dr. Nombre Completo"}</h3>
+            <h3 className="font-bold text-lg">{getDoctorTitle()}{settings?.doctor_name || "Nombre Completo"}</h3>
             <p className="text-xs text-muted-foreground">
               {settings?.specialty ? `${settings.specialty} | ` : ''}
               Céd. Prof. {settings?.professional_id || "123456"}
             </p>
-            <p className="text-xs text-muted-foreground">{settings?.address || "Dirección del Consultorio"}, Tel: {settings?.phone || "555-5555"}</p>
+            <p className="text-xs text-muted-foreground">{settings?.address || "Dirección del Consultorio"}</p>
+            <div className="flex justify-center items-center gap-2 text-xs text-muted-foreground">
+              {settings?.phone && <><Phone className="w-3 h-3"/><span>{settings.phone}</span></>}
+              {settings?.phone && settings?.email && <span>|</span>}
+              {settings?.email && <><Mail className="w-3 h-3"/><span>{settings.email}</span></>}
+            </div>
         </div>
         <Separator />
         <div className="grid grid-cols-2 gap-2">

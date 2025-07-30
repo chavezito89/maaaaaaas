@@ -14,7 +14,7 @@ import { toPng } from 'html-to-image';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Printer } from 'lucide-react';
+import { Phone, Mail, Printer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 
@@ -39,6 +39,7 @@ interface Settings {
   frame_color_transform?: StyleProperties;
   watermark_url?: string;
   watermark_style?: StyleProperties;
+  doctor_gender?: 'male' | 'female' | 'other';
 }
 
 interface Prescription {
@@ -68,11 +69,21 @@ interface FullPrescriptionData {
   settings: Settings;
 }
 
+const getDoctorTitle = (settings: Settings) => {
+    if (!settings) return '';
+    switch (settings.doctor_gender) {
+        case 'male': return 'Dr. ';
+        case 'female': return 'Dra. ';
+        default: return '';
+    }
+};
+
 // =================================================================
 // LAYOUT 1 - The default layout based on the original design
 // =================================================================
 function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
   const { prescription, settings } = data;
+  const doctorTitle = getDoctorTitle(settings);
 
   const printableAreaStyle: React.CSSProperties = {
     position: 'relative',
@@ -154,11 +165,15 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
               </div>
               <div className="text-right w-1/2">
-                  <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                  <h1 className="font-bold text-xl">{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                   <p className="text-sm">{settings.specialty || 'Especialidad'}</p>
                   <p className="text-sm">Céd. Prof. {settings.professional_id || '0000000'}</p>
                   <p className="text-sm">{settings.address || 'Dirección del consultorio'}</p>
-                  <p className="text-sm">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                  <div className="flex justify-end items-center gap-2 text-sm">
+                      {settings.phone && <><Phone className="w-3 h-3"/><span>{settings.phone}</span></>}
+                      {settings.phone && settings.email && <span>|</span>}
+                      {settings.email && <><Mail className="w-3 h-3"/><span>{settings.email}</span></>}
+                  </div>
               </div>
           </header>
 
@@ -178,7 +193,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <Separator className="my-6 border-gray-300" />
 
           <div className="space-y-4 flex-grow">
-              <h3 className="font-bold text-lg mb-2">Rx. - LAYOUT 1</h3>
+              <h3 className="font-bold text-lg mb-2">Rx.</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md">
@@ -215,7 +230,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   <div className="h-24"></div>
               )}
               <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
-                  <p className="text-sm font-semibold">{settings.doctor_name || 'Firma del Médico'}</p>
+                  <p className="text-sm font-semibold">{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
               </div>
           </footer>
       </div>
@@ -228,6 +243,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 // =================================================================
 function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
   const { prescription, settings } = data;
+  const doctorTitle = getDoctorTitle(settings);
 
   const printableAreaStyle: React.CSSProperties = {
     position: 'relative',
@@ -235,6 +251,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     width: '100%',
     aspectRatio: '1 / 1.414',
     overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column'
   };
 
   const frameStyle: React.CSSProperties = {
@@ -303,7 +321,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <header className="mb-4">
             <div className="grid grid-cols-1 gap-4">
                 <div className="mb-4">
-                  <img src={settings.logo_url} alt="Logo" className="w-[250px] h-auto" />
+                  <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto" unoptimized/>
                 </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="text-left text-sm">
@@ -311,10 +329,14 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                    <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
                 <div className="text-right text-sm">
-                  <h1 className="font-bold text-xl text-pink-500">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                  <h1 className="font-bold text-xl text-pink-500">{doctorTitle}{settings.doctor_name || 'Nombre Apellido'}</h1>
                   <p className="text-black">{settings.specialty || 'Especialidad'}</p>
                   <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                  <p className="text-black">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                   <div className="flex justify-end items-center gap-2 text-black">
+                      {settings.phone && <><Phone className="w-3 h-3 text-pink-500"/><span>{settings.phone}</span></>}
+                      {settings.phone && settings.email && <span>|</span>}
+                      {settings.email && <><Mail className="w-3 h-3 text-pink-500"/><span>{settings.email}</span></>}
+                  </div>
                 </div>
               </div>
             </div>
@@ -336,7 +358,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <Separator className="my-6 border-gray-300" />
 
           <div className="space-y-4">
-              <h3 className="font-bold text-lg mb-2 text-pink-500">Rx. - Diseño 5</h3>
+              <h3 className="font-bold text-lg mb-2 text-pink-500">Rx.</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md text-black">
@@ -358,25 +380,26 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               </div>
               ))}
           </div>
-
-          <div className="mt-auto pb-8">
-            <footer className="text-center">
-                {settings.signature_url ? (
-                <Image
-                    src={settings.signature_url}
-                    alt="Firma del Médico"
-                    width={200}
-                    height={100}
-                    className="mx-auto"
-                    unoptimized
-                />
-                ) : (
-                    <div className="h-24"></div>
-                )}
-                <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
-                    <p className="text-sm font-semibold text-pink-500">{settings.doctor_name || 'Firma del Médico'}</p>
-                </div>
-            </footer>
+        <div className="mt-auto">
+            <div className="pb-8">
+                <footer className="text-center">
+                    {settings.signature_url ? (
+                    <Image
+                        src={settings.signature_url}
+                        alt="Firma del Médico"
+                        width={200}
+                        height={100}
+                        className="mx-auto"
+                        unoptimized
+                    />
+                    ) : (
+                        <div className="h-24"></div>
+                    )}
+                    <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
+                        <p className="text-sm font-semibold text-pink-500">{doctorTitle}{settings.doctor_name || 'Firma del Médico'}</p>
+                    </div>
+                </footer>
+            </div>
           </div>
       </div>
     </div>
@@ -468,6 +491,7 @@ export default function PrintPage() {
       const pageWidth = doc.internal.pageSize.getWidth();
       const pageHeight = doc.internal.pageSize.getHeight();
       const margin = 15;
+      const doctorTitle = getDoctorTitle(settings);
 
       try {
         // 1. Add Frame - PDF generation does not support CSS filters directly.
@@ -492,12 +516,16 @@ export default function PrintPage() {
             doc.addImage(dataUrl as string, 'PNG', margin, margin, 20, 20);
         }
         doc.setFontSize(14).setFont('helvetica', 'bold');
-        doc.text(settings.doctor_name || 'Dr. Nombre Apellido', pageWidth - margin, margin + 5, { align: 'right' });
+        doc.text(doctorTitle + (settings.doctor_name || 'Dr. Nombre Apellido'), pageWidth - margin, margin + 5, { align: 'right' });
         doc.setFontSize(9).setFont('helvetica', 'normal');
         doc.text(settings.specialty || 'Especialidad', pageWidth - margin, margin + 10, { align: 'right' });
         doc.text(`Céd. Prof. ${settings.professional_id || '0000000'}`, pageWidth - margin, margin + 14, { align: 'right' });
         doc.text(settings.address || 'Dirección del consultorio', pageWidth - margin, margin + 18, { align: 'right' });
-        doc.text(`Tel: {settings.phone || ''} | Email: {settings.email || ''}`, pageWidth - margin, margin + 22, { align: 'right' });
+        
+        const phoneEmailText = [];
+        if (settings.phone) phoneEmailText.push(`Tel: ${settings.phone}`);
+        if (settings.email) phoneEmailText.push(`Email: ${settings.email}`);
+        doc.text(phoneEmailText.join(' | '), pageWidth - margin, margin + 22, { align: 'right' });
 
         // 3. Patient Info
         let yPos = margin + 40;
@@ -569,7 +597,7 @@ export default function PrintPage() {
             doc.addImage(dataUrl as string, 'PNG', (pageWidth/2) - 25, finalY + 15, 50, 25);
         }
         doc.line((pageWidth/2) - 40, finalY + 45, (pageWidth/2) + 40, finalY + 45);
-        doc.setFontSize(10).text(settings.doctor_name || 'Firma del Médico', pageWidth / 2, finalY + 50, { align: 'center'});
+        doc.setFontSize(10).text(doctorTitle + (settings.doctor_name || 'Firma del Médico'), pageWidth / 2, finalY + 50, { align: 'center'});
 
         // 6. Save
         doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
