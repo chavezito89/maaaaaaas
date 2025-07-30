@@ -126,6 +126,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
+    color: 'rgb(219 39 119)', // PINK COLOR FOR DEBUGGING
   };
   
   return (
@@ -155,10 +156,10 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               </div>
               <div className="text-right w-1/2">
                   <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
-                  <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
-                  <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
-                  <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
-                  <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+                  <p className="text-sm">{settings.specialty || 'Especialidad'}</p>
+                  <p className="text-sm">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                  <p className="text-sm">{settings.address || 'Dirección del consultorio'}</p>
+                  <p className="text-sm">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
               </div>
           </header>
 
@@ -178,7 +179,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           <Separator className="my-6 border-gray-300" />
 
           <div className="space-y-4 flex-grow">
-              <h3 className="font-bold text-lg mb-2">Rx.</h3>
+              <h3 className="font-bold text-lg mb-2">Rx. - LAYOUT 1</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md">
@@ -187,13 +188,13 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   {' - '}
                   {item.medication_details.dosage}
                   </p>
-                  <div className="grid grid-cols-3 gap-x-4 text-sm text-gray-600 mt-1 pl-4">
+                  <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4">
                       <span>Vía: {item.medication_details.route}</span>
                       <span>Frecuencia: {item.medication_details.frequency}</span>
                       <span>Duración: {item.medication_details.duration}</span>
                   </div>
                   {item.medication_details.indications && (
-                  <p className="text-sm text-gray-600 mt-1 pl-4">
+                  <p className="text-sm mt-1 pl-4">
                       Indicaciones: {item.medication_details.indications}
                   </p>
                   )}
@@ -307,7 +308,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   <img src={settings.logo_url} alt="Logo" className="w-[400px] h-auto mx-auto" />
                 </div>
               )}
-              <div className="grid grid-cols-2 gap-4 text-pink-500">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="text-left">
                   <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
                 </div>
@@ -324,7 +325,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
           
-          <div className="grid grid-cols-3 gap-4 text-sm mb-6 text-pink-500">
+          <div className="grid grid-cols-3 gap-4 text-sm mb-6">
               <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
               <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
               <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
@@ -337,8 +338,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4 flex-grow text-pink-500">
-              <h3 className="font-bold text-lg mb-2">Rx. - Diseño 5</h3>
+          <div className="space-y-4 flex-grow">
+              <h3 className="font-bold text-lg mb-2">Rx. - LAYOUT 5</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md">
@@ -361,7 +362,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
 
-          <footer className="mt-auto pt-12 text-center text-pink-500">
+          <footer className="mt-auto pt-12 text-center">
               {settings.signature_url ? (
               <Image
                   src={settings.signature_url}
@@ -384,19 +385,20 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 }
 
 
+const LAYOUTS: { [key: string]: React.FC<{ data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }> } = {
+  '1': Layout1,
+  '5': Layout5,
+  // ...otros layouts se pueden registrar aqui
+};
+
+
 // =================================================================
 // LAYOUT SELECTOR - This component will choose which layout to render
 // =================================================================
 function LayoutSelector({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
     const layoutId = data.settings.page_layout || '1';
-
-    switch (layoutId) {
-        case '5':
-            return <Layout5 data={data} printRef={printRef} />;
-        case '1':
-        default:
-          return <Layout1 data={data} printRef={printRef} />;
-    }
+    const SelectedLayout = LAYOUTS[layoutId] || LAYOUTS['1'];
+    return <SelectedLayout data={data} printRef={printRef} />;
 }
 
 
