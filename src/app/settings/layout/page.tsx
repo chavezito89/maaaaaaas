@@ -29,41 +29,17 @@ interface FrameColorTransform {
     filter: string;
 }
 
-// Simple palette. Key is the display color, value is the CSS filter.
-const COLOR_PALETTE: Record<string, string> = {
-    "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)", 
-    "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
-    "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)", // Purple
-    "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)", // Pink
-    "hsl(25 95% 53%)": "hue-rotate(-185deg) saturate(1.8) brightness(1.1)", // Orange
-    "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)", // Red
-    "hsl(0 0% 50%)": "saturate(0) brightness(1.2)", // Grayscale
-    "hsl(45 100% 51%)": "hue-rotate(-160deg) saturate(2) brightness(1.2)", // Gold
-    "hsl(145 63% 49%)": "hue-rotate(-90deg) saturate(1.2) brightness(1.1)", // Emerald Green
-    "hsl(30 40% 30%)": "hue-rotate(-190deg) saturate(0.5) brightness(0.8)", // Earth Brown
-};
-
-type AssetCategory = 'frame_full' | 'frame_half' | 'other';
-type SettingKey = 'frame_url' | 'frame_half_url' | 'watermark_url';
-
+// This type represents the columns that can be updated in the settings table.
+// We simplify this to only update 'frame_url' to avoid errors if other columns don't exist.
+type SettingKey = 'frame_url';
 
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
-  const [selectedUrls, setSelectedUrls] = React.useState<Record<SettingKey, string | null>>({
-      frame_url: null,
-      frame_half_url: null,
-      watermark_url: null
-  });
+  const [selectedUrl, setSelectedUrl] = React.useState<string | null>(null);
   const [colorTransform, setColorTransform] = React.useState<FrameColorTransform | null>(null);
   const [loading, setLoading] = React.useState(true);
-  const [isSaving, setIsSaving] = React.useState<Record<string, boolean>>({});
-
-  const categoryToSettingKey: Record<AssetCategory, SettingKey> = {
-    frame_full: 'frame_url',
-    frame_half: 'frame_half_url',
-    other: 'watermark_url'
-  }
+  const [isSaving, setIsSaving] = React.useState(false);
 
   const fetchAssetsAndSettings = async () => {
     setLoading(true);
@@ -78,18 +54,14 @@ export default function LayoutEditorPage() {
 
       const { data: settings, error: settingsError } = await supabase
         .from("settings")
-        .select("*")
+        .select("frame_url, frame_color_transform")
         .eq("id", 1)
         .single();
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
       
       if (settings) {
-        setSelectedUrls({
-          frame_url: settings.frame_url,
-          frame_half_url: settings.frame_half_url,
-          watermark_url: settings.watermark_url
-        });
+        setSelectedUrl(settings.frame_url);
         setColorTransform(settings.frame_color_transform as FrameColorTransform);
       }
 
@@ -110,8 +82,8 @@ export default function LayoutEditorPage() {
   }, []);
   
   const handleSaveSetting = async (key: SettingKey | 'frame_color_transform', value: any) => {
-      if (isSaving[key]) return;
-      setIsSaving(prev => ({ ...prev, [key]: true }));
+      if (isSaving) return;
+      setIsSaving(true);
       
       try {
         const { error } = await supabase
@@ -120,8 +92,8 @@ export default function LayoutEditorPage() {
         
         if (error) throw error;
         
-        if (key.includes('_url')) {
-            setSelectedUrls(prev => ({...prev, [key]: value}));
+        if (key === 'frame_url') {
+            setSelectedUrl(value);
         } else if (key === 'frame_color_transform') {
             setColorTransform(value);
         }
@@ -131,14 +103,12 @@ export default function LayoutEditorPage() {
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
       } finally {
-        setIsSaving(prev => ({ ...prev, [key]: false }));
+        setIsSaving(false);
       }
   };
 
-  const renderAssetGrid = (category: AssetCategory, title: string, description: string) => {
+  const renderAssetGrid = (category: GlobalAsset['category'], title: string, description: string) => {
     const filteredAssets = assets.filter(asset => asset.category === category);
-    const settingKey = categoryToSettingKey[category];
-    const selectedUrl = selectedUrls[settingKey];
     
     return (
         <Card className="mb-8">
@@ -148,15 +118,17 @@ export default function LayoutEditorPage() {
                         <CardTitle>{title}</CardTitle>
                         <CardDescription>{description}</CardDescription>
                     </div>
-                    <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        onClick={() => handleSaveSetting(settingKey, null)}
-                        disabled={!selectedUrl || isSaving[settingKey]}
-                    >
-                        <XCircle className="mr-2 h-4 w-4"/>
-                        Quitar Selección
-                    </Button>
+                     {filteredAssets.some(a => a.url === selectedUrl) && (
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => handleSaveSetting('frame_url', null)}
+                            disabled={isSaving}
+                        >
+                            <XCircle className="mr-2 h-4 w-4"/>
+                            Quitar Selección
+                        </Button>
+                    )}
                 </div>
             </CardHeader>
             <CardContent>
@@ -179,7 +151,7 @@ export default function LayoutEditorPage() {
                                     category === 'other' ? 'aspect-square' : 'aspect-[1/1.414]',
                                     selectedUrl === asset.url ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
                                 )}
-                                onClick={() => handleSaveSetting(settingKey, asset.url)}
+                                onClick={() => handleSaveSetting('frame_url', asset.url)}
                             >
                                 <Image
                                     src={asset.url}
@@ -219,21 +191,32 @@ export default function LayoutEditorPage() {
                         <div>
                             <CardTitle>Personalizar Color del Marco</CardTitle>
                             <CardDescription>
-                            Aplica un tinte a tu marco de página completa seleccionado.
+                            Aplica un tinte a tu marco seleccionado.
                             </CardDescription>
                         </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <div className="flex flex-wrap gap-4">
-                        {Object.entries(COLOR_PALETTE).map(([color, filterValue]) => {
+                        {Object.entries({
+                            "hsl(var(--primary))": "hue-rotate(0deg) saturate(1.5)", 
+                            "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
+                            "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)",
+                            "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)",
+                            "hsl(25 95% 53%)": "hue-rotate(-185deg) saturate(1.8) brightness(1.1)",
+                            "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)",
+                            "hsl(0 0% 50%)": "saturate(0) brightness(1.2)",
+                            "hsl(45 100% 51%)": "hue-rotate(-160deg) saturate(2) brightness(1.2)",
+                            "hsl(145 63% 49%)": "hue-rotate(-90deg) saturate(1.2) brightness(1.1)",
+                            "hsl(30 40% 30%)": "hue-rotate(-190deg) saturate(0.5) brightness(0.8)",
+                        }).map(([color, filterValue]) => {
                              const isSelected = colorTransform?.filter === filterValue;
 
                             return (
                                 <button
                                     key={color}
                                     title={`Color ${color}`}
-                                    disabled={!selectedUrls.frame_url}
+                                    disabled={!selectedUrl}
                                     onClick={() => handleSaveSetting('frame_color_transform', { filter: filterValue })}
                                     className={cn(
                                         "w-10 h-10 rounded-full border-2 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
@@ -251,7 +234,7 @@ export default function LayoutEditorPage() {
                         size="sm" 
                         className="mt-4"
                         onClick={() => handleSaveSetting('frame_color_transform', null)}
-                        disabled={!colorTransform || !selectedUrls.frame_url}
+                        disabled={!colorTransform || !selectedUrl}
                     >
                         <XCircle className="mr-2 h-4 w-4"/>
                         Quitar Tinte
