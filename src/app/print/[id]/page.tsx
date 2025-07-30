@@ -336,15 +336,15 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-6 border-gray-300" />
 
-          <div className="space-y-4 flex-grow pb-8">
+          <div className="space-y-4 flex-grow pb-6">
               <h3 className="font-bold text-lg mb-2 text-pink-500">Rx. - Diseño 5</h3>
               {prescription.prescription_items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
-                  <p className="font-semibold text-md text-pink-500">
-                  {index + 1}. {item.medication_details.name}
+                  <p className="font-semibold text-md text-black">
+                  <span className="text-pink-500">{index + 1}. {item.medication_details.name}</span>
                   {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
                   {' - '}
-                  {item.medication_details.dosage}
+                  <span className="text-pink-500">{item.medication_details.dosage}</span>
                   </p>
                   <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4 text-black">
                       <span>Vía: {item.medication_details.route}</span>
@@ -626,7 +626,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-
-
-
