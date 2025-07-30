@@ -29,8 +29,6 @@ interface FrameColorTransform {
     filter: string;
 }
 
-type SettingKey = 'frame_url' | 'watermark_url' | 'frame_color_transform';
-
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
@@ -87,29 +85,16 @@ export default function LayoutEditorPage() {
     fetchAssetsAndSettings();
   }, []);
   
-  const handleSaveSetting = async (key: SettingKey, value: any) => {
+  const handleSaveSetting = async (key: string, value: any) => {
       if (isSaving) return;
       setIsSaving(true);
       
-      // First, update the local state for immediate feedback
-      if (key === 'frame_url') {
-          setSelectedFrameUrl(value);
-      } else if (key === 'watermark_url') {
-          setSelectedWatermarkUrl(value);
-      } else if (key === 'frame_color_transform') {
-          setColorTransform(value);
-      }
-
       try {
         const { error } = await supabase
             .from('settings')
             .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
         
         if (error) {
-            // Revert state on error
-            if (key === 'frame_url') setSelectedFrameUrl(selectedFrameUrl);
-            if (key === 'watermark_url') setSelectedWatermarkUrl(selectedWatermarkUrl);
-            if (key === 'frame_color_transform') setColorTransform(colorTransform);
             throw error;
         }
         
@@ -117,10 +102,31 @@ export default function LayoutEditorPage() {
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+         // Revert UI on failure
+         fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
       }
   };
+
+  const handleFrameSelect = (url: string | null) => {
+    setSelectedFrameUrl(url);
+    handleSaveSetting('frame_url', url);
+  };
+  
+  const handleWatermarkSelect = (url: string | null) => {
+    // This will fail if `watermark_url` column doesn't exist.
+    // The user needs to add this column to their DB.
+    // For now, let's keep the UI optimistic and show the error from supabase if it fails.
+    setSelectedWatermarkUrl(url);
+    handleSaveSetting('watermark_url', url);
+  };
+
+  const handleColorTransformSelect = (transform: FrameColorTransform | null) => {
+    setColorTransform(transform);
+    handleSaveSetting('frame_color_transform', transform);
+  };
+
 
   const renderAssetGrid = (
       category: GlobalAsset['category'] | Array<GlobalAsset['category']>, 
@@ -132,8 +138,8 @@ export default function LayoutEditorPage() {
     const filteredAssets = assets.filter(asset => categories.includes(asset.category));
     const isFrameSection = selectionKey === 'frame';
     const selectedUrl = isFrameSection ? selectedFrameUrl : selectedWatermarkUrl;
-    const saveKey = isFrameSection ? 'frame_url' : 'watermark_url';
-
+    const onSelect = isFrameSection ? handleFrameSelect : handleWatermarkSelect;
+    
     return (
         <Card className="mb-8">
             <CardHeader>
@@ -146,7 +152,7 @@ export default function LayoutEditorPage() {
                         <Button 
                             variant="ghost" 
                             size="sm" 
-                            onClick={() => handleSaveSetting(saveKey, null)}
+                            onClick={() => onSelect(null)}
                             disabled={isSaving}
                         >
                             <XCircle className="mr-2 h-4 w-4"/>
@@ -175,7 +181,7 @@ export default function LayoutEditorPage() {
                                     selectionKey === 'watermark' ? 'aspect-square' : 'aspect-[1/1.414]',
                                     selectedUrl === asset.url ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
                                 )}
-                                onClick={() => handleSaveSetting(saveKey, asset.url)}
+                                onClick={() => onSelect(asset.url)}
                             >
                                 <Image
                                     src={asset.url}
@@ -240,7 +246,7 @@ export default function LayoutEditorPage() {
                                     key={color}
                                     title={`Color ${color}`}
                                     disabled={!selectedFrameUrl}
-                                    onClick={() => handleSaveSetting('frame_color_transform', { filter: filterValue })}
+                                    onClick={() => handleColorTransformSelect({ filter: filterValue })}
                                     className={cn(
                                         "w-10 h-10 rounded-full border-2 transition-transform duration-200 disabled:opacity-50 disabled:cursor-not-allowed",
                                         isSelected ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
@@ -256,7 +262,7 @@ export default function LayoutEditorPage() {
                         variant="ghost" 
                         size="sm" 
                         className="mt-4"
-                        onClick={() => handleSaveSetting('frame_color_transform', null)}
+                        onClick={() => handleColorTransformSelect(null)}
                         disabled={!colorTransform || !selectedFrameUrl}
                     >
                         <XCircle className="mr-2 h-4 w-4"/>
@@ -268,5 +274,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    
