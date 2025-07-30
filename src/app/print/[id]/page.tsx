@@ -222,6 +222,160 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
   );
 }
 
+// =================================================================
+// LAYOUT 5 - Copied from Layout 1 as a starting point
+// =================================================================
+function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
+  const { prescription, settings } = data;
+
+  const printableAreaStyle: React.CSSProperties = {
+    position: 'relative',
+    backgroundColor: 'white',
+    width: '100%',
+    aspectRatio: '1 / 1.414',
+    overflow: 'hidden',
+  };
+
+  const frameStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundImage: settings.frame_url ? `url(${settings.frame_url})` : 'none',
+    backgroundSize: '100% 100%',
+    backgroundRepeat: 'no-repeat',
+    filter: settings.frame_color_transform?.filter || 'none',
+    opacity: settings.frame_color_transform?.opacity || 1,
+    zIndex: 1,
+  };
+
+  const watermarkContainerStyle: React.CSSProperties = {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    zIndex: 2,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '60%', 
+    height: '60%',
+  };
+
+  const watermarkStyle: React.CSSProperties = {
+    width: '100%',
+    height: '100%',
+    objectFit: 'contain',
+    filter: settings.watermark_style?.filter || 'none',
+    opacity: settings.watermark_style?.opacity ?? 0.2, 
+  };
+  
+  const contentStyle: React.CSSProperties = {
+    position: 'relative',
+    zIndex: 3,
+    padding: '3rem', // equivalent to p-12
+    fontFamily: 'sans-serif',
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+  };
+  
+  return (
+    <div ref={printRef} style={printableAreaStyle}>
+      <div style={frameStyle}></div>
+      
+      {settings.watermark_url && (
+          <div style={watermarkContainerStyle}>
+              <Image
+                  src={settings.watermark_url}
+                  alt="Watermark"
+                  width={500}
+                  height={500}
+                  style={watermarkStyle}
+                  unoptimized
+              />
+          </div>
+      )}
+      
+      <div style={contentStyle}>
+          <header className="flex justify-between items-start">
+              <div className="text-left w-1/2">
+                  {settings.logo_url && (
+                  <Image src={settings.logo_url} alt="Logo" width={80} height={80} className="mb-2" unoptimized/>
+                  )}
+                  <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
+              </div>
+              <div className="text-right w-1/2">
+                  <h1 className="font-bold text-xl">{settings.doctor_name || 'Dr. Nombre Apellido'}</h1>
+                  <p className="text-sm text-gray-600">{settings.specialty || 'Especialidad'}</p>
+                  <p className="text-sm text-gray-600">Céd. Prof. {settings.professional_id || '0000000'}</p>
+                  <p className="text-sm text-gray-600">{settings.address || 'Dirección del consultorio'}</p>
+                  <p className="text-sm text-gray-600">Tel: {settings.phone || ''} | Email: {settings.email || ''}</p>
+              </div>
+          </header>
+
+          <Separator className="my-6 border-gray-300" />
+          
+          <div className="grid grid-cols-3 gap-4 text-sm mb-6">
+              <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
+              <div><strong>Edad:</strong> {prescription.patient_details.age} años</div>
+              <div><strong>Peso:</strong> {prescription.patient_details.weight} kg</div>
+              <div><strong>Folio:</strong> RX-{String(prescription.id).padStart(6, '0')}</div>
+              <div className="capitalize"><strong>Sexo:</strong> {prescription.patient_details.sex}</div>
+              <div>
+                  <strong>Fecha:</strong> {format(new Date(prescription.created_at), "d 'de' MMMM 'de' yyyy", { locale: es })}
+              </div>
+          </div>
+
+          <Separator className="my-6 border-gray-300" />
+
+          <div className="space-y-4 flex-grow">
+              <h3 className="font-bold text-lg mb-2">Rx. - Diseño 5</h3>
+              {prescription.prescription_items.map((item, index) => (
+              <div key={index} className="pl-4 pb-3 border-b border-dashed">
+                  <p className="font-semibold text-md">
+                  {index + 1}. {item.medication_details.name}
+                  {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
+                  {' - '}
+                  {item.medication_details.dosage}
+                  </p>
+                  <div className="grid grid-cols-3 gap-x-4 text-sm text-gray-600 mt-1 pl-4">
+                      <span>Vía: {item.medication_details.route}</span>
+                      <span>Frecuencia: {item.medication_details.frequency}</span>
+                      <span>Duración: {item.medication_details.duration}</span>
+                  </div>
+                  {item.medication_details.indications && (
+                  <p className="text-sm text-gray-600 mt-1 pl-4">
+                      Indicaciones: {item.medication_details.indications}
+                  </p>
+                  )}
+              </div>
+              ))}
+          </div>
+
+          <footer className="mt-auto pt-12 text-center">
+              {settings.signature_url ? (
+              <Image
+                  src={settings.signature_url}
+                  alt="Firma del Médico"
+                  width={200}
+                  height={100}
+                  className="mx-auto"
+                  unoptimized
+              />
+              ) : (
+                  <div className="h-24"></div>
+              )}
+              <div className="border-t-2 border-gray-400 w-1/2 mx-auto mt-2 pt-1">
+                  <p className="text-sm font-semibold">{settings.doctor_name || 'Firma del Médico'}</p>
+              </div>
+          </footer>
+      </div>
+    </div>
+  );
+}
+
 
 // =================================================================
 // LAYOUT SELECTOR - This component will choose which layout to render
@@ -231,10 +385,12 @@ function LayoutSelector({ data, printRef }: { data: FullPrescriptionData, printR
 
     // In the future, we will add more layouts here.
     switch (layoutId) {
-        // case '2':
-        //   return <Layout2 data={data} printRef={printRef} />;
-        // case '3h':
-        //   return <Layout3h data={data} printRef={printRef} />;
+        case '5':
+            return <Layout5 data={data} printRef={printRef} />;
+        // case '6':
+        //   return <Layout6 data={data} printRef={printRef} />;
+        // case '7h':
+        //   return <Layout7h data={data} printRef={printRef} />;
         default:
           return <Layout1 data={data} printRef={printRef} />;
     }
@@ -467,5 +623,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-    
