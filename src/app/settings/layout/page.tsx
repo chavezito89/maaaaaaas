@@ -53,16 +53,23 @@ export default function LayoutEditorPage() {
 
       const { data: settings, error: settingsError } = await supabase
         .from("settings")
-        .select("frame_url, watermark_url, frame_color_transform")
+        .select("*") // Use "*" to be more robust against missing columns
         .eq("id", 1)
         .single();
 
       if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
       
       if (settings) {
-        setSelectedFrameUrl(settings.frame_url);
-        setSelectedWatermarkUrl(settings.watermark_url);
-        setColorTransform(settings.frame_color_transform as FrameColorTransform);
+        // Check if properties exist before setting state
+        if ('frame_url' in settings) {
+          setSelectedFrameUrl(settings.frame_url);
+        }
+        if ('watermark_url' in settings) {
+          setSelectedWatermarkUrl(settings.watermark_url);
+        }
+        if ('frame_color_transform' in settings) {
+          setColorTransform(settings.frame_color_transform as FrameColorTransform);
+        }
       }
 
     } catch (error: any) {
@@ -110,12 +117,13 @@ export default function LayoutEditorPage() {
   };
 
   const renderAssetGrid = (
-      category: GlobalAsset['category'], 
+      category: GlobalAsset['category'] | Array<GlobalAsset['category']>, 
       title: string, 
       description: string,
       selectionKey: 'frame' | 'watermark'
   ) => {
-    const filteredAssets = assets.filter(asset => asset.category === category || (category === 'frame_half' && asset.category === 'frame_full'));
+    const categories = Array.isArray(category) ? category : [category];
+    const filteredAssets = assets.filter(asset => categories.includes(asset.category));
     const isFrameSection = selectionKey === 'frame';
     const selectedUrl = isFrameSection ? selectedFrameUrl : selectedWatermarkUrl;
     const saveKey = isFrameSection ? 'frame_url' : 'watermark_url';
@@ -152,13 +160,13 @@ export default function LayoutEditorPage() {
                         <p className="text-sm text-muted-foreground mt-2">Un administrador necesita subir recursos desde la página de Admin.</p>
                     </div>
                 ) : (
-                    <div className={cn("grid gap-4", category === 'other' ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
+                    <div className={cn("grid gap-4", selectionKey === 'watermark' ? 'grid-cols-4 md:grid-cols-6' : 'grid-cols-2 md:grid-cols-4')}>
                         {filteredAssets.map((asset) => (
                             <div
                                 key={asset.id}
                                 className={cn(
                                     "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
-                                    category === 'other' ? 'aspect-square' : 'aspect-[1/1.414]',
+                                    selectionKey === 'watermark' ? 'aspect-square' : 'aspect-[1/1.414]',
                                     selectedUrl === asset.url ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
                                 )}
                                 onClick={() => handleSaveSetting(saveKey, asset.url)}
@@ -167,7 +175,7 @@ export default function LayoutEditorPage() {
                                     src={asset.url}
                                     alt={asset.name}
                                     width={200}
-                                    height={category === 'other' ? 200 : 282}
+                                    height={selectionKey === 'watermark' ? 200 : 282}
                                     className="object-cover w-full h-full"
                                     unoptimized
                                     style={{ filter: (isFrameSection && selectedUrl === asset.url) ? (colorTransform?.filter || 'none') : 'none' }}
@@ -189,8 +197,7 @@ export default function LayoutEditorPage() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
-            {renderAssetGrid('frame_full', 'Marcos de Página Completa', 'Elige un marco que ocupe toda la página.', 'frame')}
-            {renderAssetGrid('frame_half', 'Marcos de Media Página', 'Elige un marco decorativo para la parte superior o inferior.', 'frame')}
+            {renderAssetGrid(['frame_full', 'frame_half'], 'Marcos de Receta', 'Elige un marco que ocupe toda la página o solo una parte.', 'frame')}
             {renderAssetGrid('other', 'Marcas de Agua', 'Elige una imagen para usar como marca de agua en el fondo de la receta.', 'watermark')}
         </div>
         <div className="lg:col-span-1">
