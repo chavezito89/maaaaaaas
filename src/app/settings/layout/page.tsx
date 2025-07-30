@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, Palette, Droplet } from "lucide-react";
+import { CheckCircle, Palette } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -16,7 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 
 interface GlobalAsset {
   id: number;
@@ -34,9 +33,12 @@ const COLOR_PALETTE: Record<string, string> = {
     "hsl(var(--accent))": "hue-rotate(-40deg) saturate(1.5)",
     "hsl(260 85% 65%)": "hue-rotate(45deg) saturate(1.5)", // Purple
     "hsl(340 85% 65%)": "hue-rotate(120deg) saturate(1.5)", // Pink
-    "hsl(20 85% 60%)": "hue-rotate(-200deg) saturate(1.5)", // Orange
+    "hsl(25 95% 53%)": "hue-rotate(-185deg) saturate(1.8) brightness(1.1)", // Orange
     "hsl(0 85% 60%)": "hue-rotate(-220deg) saturate(1.8)", // Red
     "hsl(0 0% 50%)": "saturate(0) brightness(1.2)", // Grayscale
+    "hsl(45 100% 51%)": "hue-rotate(-160deg) saturate(2) brightness(1.2)", // Gold
+    "hsl(145 63% 49%)": "hue-rotate(-90deg) saturate(1.2) brightness(1.1)", // Emerald Green
+    "hsl(30 40% 30%)": "hue-rotate(-190deg) saturate(0.5) brightness(0.8)", // Earth Brown
 };
 
 
@@ -206,17 +208,6 @@ export default function LayoutEditorPage() {
                                 </button>
                             );
                         })}
-                         <button
-                            disabled={!selectedFrameUrl}
-                            onClick={() => handleSaveSetting('frame_color_transform', { filter: 'none' })}
-                            className={cn(
-                                "w-10 h-10 rounded-full border-2 transition-transform duration-200 flex items-center justify-center bg-background",
-                                currentFilter === 'none' || !currentFilter ? 'border-primary scale-110' : 'border-muted/50 hover:scale-110'
-                            )}
-                            title="Original"
-                        >
-                            <Droplet className="w-5 h-5 text-muted-foreground"/>
-                        </button>
                     </div>
                 </CardContent>
             </Card>
