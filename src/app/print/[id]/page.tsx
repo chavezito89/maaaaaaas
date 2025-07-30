@@ -359,7 +359,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
 
-          <div className="mt-auto pb-16">
+          <div className="mt-auto pb-8">
             <footer className="text-center">
                 {settings.signature_url ? (
                 <Image
