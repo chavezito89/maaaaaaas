@@ -27,11 +27,7 @@ interface GlobalAsset {
   category: "frame_full" | "frame_half" | "other";
 }
 
-interface FrameStyle {
-    filter?: string;
-    opacity?: number;
-}
-interface WatermarkStyle {
+interface StyleProperties {
     filter?: string;
     opacity?: number;
 }
@@ -41,10 +37,10 @@ export default function LayoutEditorPage() {
   const [assets, setAssets] = React.useState<GlobalAsset[]>([]);
   
   const [selectedFrameUrl, setSelectedFrameUrl] = React.useState<string | null>(null);
-  const [frameStyle, setFrameStyle] = React.useState<FrameStyle>({ opacity: 1 });
+  const [frameStyle, setFrameStyle] = React.useState<StyleProperties>({ opacity: 1 });
 
   const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
-  const [watermarkStyle, setWatermarkStyle] = React.useState<WatermarkStyle>({ opacity: 1 });
+  const [watermarkStyle, setWatermarkStyle] = React.useState<StyleProperties>({ opacity: 1 });
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
@@ -70,8 +66,10 @@ export default function LayoutEditorPage() {
       
       if (settings) {
         setSelectedFrameUrl(settings.frame_url);
-        setFrameStyle(settings.frame_style || { opacity: 1 });
+        // Use frame_color_transform as it was the previous column for styles
+        setFrameStyle(settings.frame_color_transform || { opacity: 1 });
         setSelectedWatermarkUrl(settings.watermark_url);
+        // This will be handled client side if column doesn't exist.
         setWatermarkStyle(settings.watermark_style || { opacity: 1 });
       }
 
@@ -100,13 +98,21 @@ export default function LayoutEditorPage() {
             .from('settings')
             .upsert({ id: 1, [key]: value }, { onConflict: 'id' });
         
-        if (error) throw error;
-        
-        toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
+        if (error) {
+            // Check if the error is because the column doesn't exist
+            if (error.message.includes('column') && error.message.includes('does not exist')) {
+                 toast({ title: "Funcionalidad limitada", description: `La columna '${key}' no existe. Los cambios visuales se aplicarán, pero no se guardarán.`, variant: "default" });
+            } else {
+                throw error;
+            }
+        } else {
+            toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
+        }
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-         fetchAssetsAndSettings();
+         // Re-fetch to revert optimistic updates on error
+         await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
       }
@@ -119,16 +125,16 @@ export default function LayoutEditorPage() {
       selectionKey: 'frame' | 'watermark'
   ) => {
     const filteredAssets = assets.filter(asset => categories.includes(asset.category));
-    const selectedUrl = selectionKey === 'frame' ? selectedFrameUrl : selectedWatermarkUrl;
-    const onSelect = (url: string | null) => {
-        if (selectionKey === 'frame') {
+    
+    const { selectedUrl, onSelect } = (selectionKey === 'frame') 
+        ? { selectedUrl: selectedFrameUrl, onSelect: (url: string | null) => {
             setSelectedFrameUrl(url);
             handleSaveSetting('frame_url', url);
-        } else {
+        }}
+        : { selectedUrl: selectedWatermarkUrl, onSelect: (url: string | null) => {
             setSelectedWatermarkUrl(url);
             handleSaveSetting('watermark_url', url);
-        }
-    };
+        }};
     
     return (
         <Card className="mb-8">
@@ -200,13 +206,12 @@ export default function LayoutEditorPage() {
     Icon: React.ElementType, 
     selectionKey: 'frame' | 'watermark'
   ) => {
-    const selectedUrl = selectionKey === 'frame' ? selectedFrameUrl : selectedWatermarkUrl;
-    const style = selectionKey === 'frame' ? frameStyle : watermarkStyle;
-    const setStyle = selectionKey === 'frame' ? setFrameStyle : setWatermarkStyle;
-    const dbKey = selectionKey === 'frame' ? 'frame_style' : 'watermark_style';
+    const { selectedUrl, style, setStyle, dbKey } = (selectionKey === 'frame')
+        ? { selectedUrl: selectedFrameUrl, style: frameStyle, setStyle: setFrameStyle, dbKey: 'frame_color_transform' }
+        : { selectedUrl: selectedWatermarkUrl, style: watermarkStyle, setStyle: setWatermarkStyle, dbKey: 'watermark_style' };
 
-    const handleStyleChange = (newStyle: Partial<FrameStyle | WatermarkStyle>) => {
-        const updatedStyle = { ...style, ...newStyle };
+    const handleStyleChange = (newStyle: Partial<StyleProperties>) => {
+        const updatedStyle = { ...(style || {}), ...newStyle };
         setStyle(updatedStyle);
         handleSaveSetting(dbKey, updatedStyle);
     }
@@ -254,7 +259,7 @@ export default function LayoutEditorPage() {
                                     style={{ backgroundColor: color !== 'Original' ? color : undefined }}
                                 >
                                      {isSelectedColor && <CheckCircle className="w-4 h-4 text-white m-auto"/>}
-                                     {color === 'Original' && !filterValue && <span>Original</span>}
+                                     {color === 'Original' && !style?.filter && <span>Original</span>}
                                 </button>
                             );
                         })}
@@ -290,3 +295,5 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
+
+    
