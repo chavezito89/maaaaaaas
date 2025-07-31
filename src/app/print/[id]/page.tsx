@@ -177,9 +177,9 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               </div>
           </header>
 
-          <Separator className="my-6 border-gray-300" />
+          <Separator className="my-4 border-gray-300" />
           
-           <div className="text-sm mb-6 space-y-2">
+           <div className="text-sm space-y-2">
               <div className="grid grid-cols-1">
                   <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
               </div>
@@ -194,7 +194,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               </div>
           </div>
 
-          <Separator className="my-6 border-gray-300" />
+          <Separator className="my-4 border-gray-300" />
 
           <div className="space-y-4 flex-grow">
               <h3 className="font-bold text-lg mb-2">Rx.</h3>
@@ -328,11 +328,11 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
            <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
                 <div className="mt-[-8px]">
-                  <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto" unoptimized/>
+                  <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto mt-2" unoptimized/>
                 </div>
                 <div className="text-right text-sm">
-                  <h2 className="font-bold text-2xl" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
                   <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
+                  <h2 className="font-bold text-2xl" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
                 </div>
             </div>
             <div className="text-center text-sm mt-2.5">
@@ -342,9 +342,9 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
             </div>
           </header>
 
-          <Separator className="my-6 border-gray-300" />
+          <Separator className="my-4 border-gray-300" />
           
-          <div className="text-sm mb-6 space-y-2">
+          <div className="text-sm space-y-2">
               <div className="grid grid-cols-1">
                   <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
               </div>
@@ -359,7 +359,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               </div>
           </div>
 
-          <Separator className="my-6 border-gray-300" />
+          <Separator className="my-4 border-gray-300" />
 
           <div className="space-y-4 flex-grow">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
@@ -590,5 +590,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-    
