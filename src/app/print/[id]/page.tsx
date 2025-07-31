@@ -327,7 +327,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       <div style={contentStyle}>
            <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
-                <div className="relative w-auto h-[250px] mt-[-8px]">
+                <div className="relative w-1/2 h-[250px]">
                   <Image src={settings.logo_url || 'https://placehold.co/400x250.png'} alt="Logo" fill style={{objectFit: "contain"}} unoptimized/>
                 </div>
                 <div className="text-right text-sm">
