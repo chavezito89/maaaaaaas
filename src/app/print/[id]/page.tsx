@@ -220,7 +220,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
               ))}
           </div>
 
-          <footer className="mt-auto pt-12 text-center">
+          <footer className="mt-auto pt-8 text-center">
               {settings.signature_url ? (
               <Image
                   src={settings.signature_url}
@@ -389,7 +389,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
              <div className="pb-8">
                 <footer>
                     <div className="mt-auto">
-                        <div className="pt-16">
+                        <div className="pt-12">
                             {settings.signature_url ? (
                             <Image
                                 src={settings.signature_url}
