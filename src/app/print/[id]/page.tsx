@@ -179,7 +179,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-4 border-gray-300" />
           
-           <div className="text-sm space-y-2">
+           <div className="text-sm space-y-1">
               <div className="grid grid-cols-1">
                   <div><strong>Paciente:</strong> {prescription.patient_details.name}</div>
               </div>
@@ -327,8 +327,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       <div style={contentStyle}>
            <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
-                <div className="mt-[-8px]">
-                  <Image src={settings.logo_url || 'https://placehold.co/250x100.png'} alt="Logo" width={250} height={100} className="h-auto mt-2" unoptimized/>
+                <div className="relative w-auto h-[250px] mt-[-8px]">
+                  <Image src={settings.logo_url || 'https://placehold.co/400x250.png'} alt="Logo" fill style={{objectFit: "contain"}} unoptimized/>
                 </div>
                 <div className="text-right text-sm">
                   <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
@@ -344,7 +344,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <Separator className="my-4 border-gray-300" />
           
-          <div className="text-sm space-y-2">
+          <div className="text-sm space-y-1">
               <div className="grid grid-cols-1">
                   <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
               </div>
