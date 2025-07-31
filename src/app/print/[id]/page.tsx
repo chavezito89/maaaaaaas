@@ -327,7 +327,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       <div style={contentStyle}>
            <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
-                <div className="relative w-1/2 h-[250px]">
+                <div className="relative w-1/2 h-[120px]">
                   <Image src={settings.logo_url || 'https://placehold.co/400x250.png'} alt="Logo" fill style={{objectFit: "contain"}} unoptimized/>
                 </div>
                 <div className="text-right text-sm">
@@ -510,14 +510,19 @@ export default function PrintPage() {
           if (!urlMatch) return rule;
 
           const fontUrl = urlMatch[1].replace(/['"]/g, '');
-          const fontResponse = await fetch(fontUrl);
-          if (!fontResponse.ok) return rule;
+          try {
+            const fontResponse = await fetch(fontUrl);
+            if (!fontResponse.ok) return rule;
 
-          const fontBuffer = await fontResponse.arrayBuffer();
-          const base64Font = btoa(new Uint8Array(fontBuffer).reduce((data, byte) => data + String.fromCharCode(byte), ''));
-          const mimeType = fontResponse.headers.get('content-type') || 'font/woff2';
+            const fontBuffer = await fontResponse.arrayBuffer();
+            const base64Font = btoa(new Uint8Array(fontBuffer).reduce((data, byte) => data + String.fromCharCode(byte), ''));
+            const mimeType = fontResponse.headers.get('content-type') || 'font/woff2';
 
-          return rule.replace(urlMatch[0], `url('data:${mimeType};base64,${base64Font}')`);
+            return rule.replace(urlMatch[0], `url('data:${mimeType};base64,${base64Font}')`);
+          } catch(e) {
+            console.error(e);
+            return rule;
+          }
         }) || []
       );
       
@@ -549,7 +554,7 @@ export default function PrintPage() {
             const dataUrl = await toPng(printRef.current, { 
                 cacheBust: true, 
                 pixelRatio: 2,
-                fontEmbedCss: fontEmbedCss
+                fontEmbedCss: fontEmbedCss,
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
         }
