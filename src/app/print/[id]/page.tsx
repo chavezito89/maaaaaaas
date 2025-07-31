@@ -331,8 +331,8 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                   <Image src={settings.logo_url || 'https://placehold.co/400x250.png'} alt="Logo" fill style={{objectFit: "contain", objectPosition: "left"}} unoptimized/>
                 </div>
                 <div className="text-right text-sm">
-                  <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                   <h2 className="font-bold text-2xl" style={dynamicTextColor}>{settings.clinic_name || 'Nombre de la Clínica'}</h2>
+                  <p className="text-black">{settings.address || 'Dirección del consultorio'}</p>
                 </div>
             </div>
             <div className="text-center text-sm mt-2.5">
@@ -389,7 +389,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
              <div className="pb-8">
                 <footer>
                     <div className="mt-auto">
-                        <div className="pt-12">
+                        <div className="pt-8">
                             {settings.signature_url ? (
                             <Image
                                 src={settings.signature_url}
