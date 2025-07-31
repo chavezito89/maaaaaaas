@@ -7,7 +7,6 @@ import Image from 'next/image';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { toPng } from 'html-to-image';
 
 
@@ -43,16 +42,7 @@ interface Settings {
   doctor_gender?: 'male' | 'female' | 'other';
 }
 
-interface Prescription {
-  id: number;
-  created_at: string;
-  patient_details: {
-    name: string;
-    age: number;
-    weight: number;
-    sex: string;
-  };
-  prescription_items: {
+interface PrescriptionItem {
     medication_details: {
       name: string;
       commercialName?: string;
@@ -62,7 +52,17 @@ interface Prescription {
       duration: string;
       indications?: string;
     };
-  }[];
+}
+interface Prescription {
+  id: number;
+  created_at: string;
+  patient_details: {
+    name: string;
+    age: number;
+    weight: number;
+    sex: string;
+  };
+  prescription_items: PrescriptionItem[];
 }
 
 interface FullPrescriptionData {
@@ -78,10 +78,28 @@ const getDoctorTitle = (settings: Settings) => {
     }
 };
 
+const PageComponent = React.forwardRef<HTMLDivElement, { 
+    data: FullPrescriptionData, 
+    items: PrescriptionItem[],
+    pageNumber: number,
+    totalPages: number,
+}>(( { data, items, pageNumber, totalPages }, ref) => {
+    const layoutId = data.settings.page_layout || '1';
+    const SelectedLayout = LAYOUTS[layoutId] || LAYOUTS['1'];
+    return <SelectedLayout data={data} items={items} pageNumber={pageNumber} totalPages={totalPages} ref={ref} />;
+});
+PageComponent.displayName = "PageComponent";
+
+
 // =================================================================
 // LAYOUT 1 - The default layout based on the original design
 // =================================================================
-function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
+const Layout1 = React.forwardRef<HTMLDivElement, { 
+    data: FullPrescriptionData, 
+    items: PrescriptionItem[],
+    pageNumber: number,
+    totalPages: number,
+}>(({ data, items, pageNumber, totalPages }, ref) => {
   const { prescription, settings } = data;
   const doctorTitle = getDoctorTitle(settings);
 
@@ -140,7 +158,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
   };
   
   return (
-    <div ref={printRef} style={printableAreaStyle}>
+    <div ref={ref} style={printableAreaStyle}>
       <div style={frameStyle}></div>
       
       {settings.watermark_url && (
@@ -198,7 +216,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <div className="space-y-4 flex-grow">
               <h3 className="font-bold text-lg mb-2">Rx.</h3>
-              {prescription.prescription_items.map((item, index) => (
+              {items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md">
                   {index + 1}. {item.medication_details.name}
@@ -221,6 +239,7 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
           </div>
 
           <footer className="mt-auto pt-8 text-center">
+              {totalPages > 1 && <p className="text-xs mb-2">Página {pageNumber} de {totalPages}</p>}
               {settings.signature_url ? (
               <Image
                   src={settings.signature_url}
@@ -240,12 +259,18 @@ function Layout1({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       </div>
     </div>
   );
-}
+});
+Layout1.displayName = 'Layout1';
 
 // =================================================================
 // LAYOUT 5 - Copied from Layout 1 as a starting point
 // =================================================================
-function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
+const Layout5 = React.forwardRef<HTMLDivElement, { 
+    data: FullPrescriptionData, 
+    items: PrescriptionItem[],
+    pageNumber: number,
+    totalPages: number,
+}>(({ data, items, pageNumber, totalPages }, ref) => {
   const { prescription, settings } = data;
   const doctorTitle = getDoctorTitle(settings);
   
@@ -308,7 +333,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
   };
   
   return (
-    <div ref={printRef} style={printableAreaStyle}>
+    <div ref={ref} style={printableAreaStyle}>
       <div style={frameStyle}></div>
       
       {settings.watermark_url && (
@@ -363,7 +388,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
 
           <div className="space-y-4 flex-grow">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
-              {prescription.prescription_items.map((item, index) => (
+              {items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md text-black">
                   <span style={dynamicTextColor}>{index + 1}. {item.medication_details.name}</span>
@@ -390,6 +415,7 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
                 <footer>
                     <div className="mt-auto">
                         <div className="pt-8">
+                             {totalPages > 1 && <p className="text-xs mb-2 text-center text-gray-500">Página {pageNumber} de {totalPages}</p>}
                             {settings.signature_url ? (
                             <Image
                                 src={settings.signature_url}
@@ -418,10 +444,11 @@ function Layout5({ data, printRef }: { data: FullPrescriptionData, printRef: Rea
       </div>
     </div>
   );
-}
+});
+Layout5.displayName = 'Layout5';
 
 
-const LAYOUTS: { [key: string]: React.FC<{ data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }> } = {
+const LAYOUTS: { [key: string]: React.FC<any> } = {
   '1': Layout1,
   '5': Layout5,
   // ...otros layouts se pueden registrar aqui
@@ -429,22 +456,20 @@ const LAYOUTS: { [key: string]: React.FC<{ data: FullPrescriptionData, printRef:
 
 
 // =================================================================
-// LAYOUT SELECTOR - This component will choose which layout to render
+// MAIN COMPONENT
 // =================================================================
-function LayoutSelector({ data, printRef }: { data: FullPrescriptionData, printRef: React.RefObject<HTMLDivElement> }) {
-    const layoutId = data.settings.page_layout || '1';
-    const SelectedLayout = LAYOUTS[layoutId] || LAYOUTS['1'];
-    return <SelectedLayout data={data} printRef={printRef} />;
-}
-
-
 export default function PrintPage() {
   const params = useParams();
   const id = params.id as string;
   const [data, setData] = React.useState<FullPrescriptionData | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const printRef = React.useRef<HTMLDivElement>(null);
+  
+  const [paginatedItems, setPaginatedItems] = React.useState<PrescriptionItem[][]>([]);
+  const pageRefs = React.useRef<(HTMLDivElement | null)[]>([]);
+
+  // Invisible container for measurement
+  const measurementRef = React.useRef<HTMLDivElement>(null);
 
 
   React.useEffect(() => {
@@ -481,20 +506,67 @@ export default function PrintPage() {
              throw new Error(`Error al buscar la configuración: ${settingsError.message}`);
         }
 
-        setData({
+        const fullData = {
           prescription: prescriptionData as Prescription,
           settings: (settingsData || {}) as Settings,
-        });
+        };
+
+        setData(fullData);
+        // Initially, put all items on one page for measurement
+        setPaginatedItems([fullData.prescription.prescription_items]);
 
       } catch (err: any) {
         setError(err.message);
-      } finally {
         setLoading(false);
       }
     };
 
     fetchPrescriptionData();
   }, [id]);
+
+  // Effect for paginating content after it has rendered for measurement
+  React.useEffect(() => {
+      if (!data || !measurementRef.current) return;
+
+      const container = measurementRef.current;
+      const header = container.querySelector('[data-id="header"]') as HTMLElement;
+      const footer = container.querySelector('[data-id="footer"]') as HTMLElement;
+      const contentArea = container.querySelector('[data-id="content-area"]') as HTMLElement;
+      const items = Array.from(contentArea.children) as HTMLElement[];
+
+      if (!header || !footer || !contentArea) return;
+      
+      const pageHeight = container.clientHeight;
+      const headerHeight = header.offsetHeight;
+      const footerHeight = footer.offsetHeight;
+      const contentAvailableHeight = pageHeight - headerHeight - footerHeight;
+      
+      let currentPageItems: PrescriptionItem[] = [];
+      const pages: PrescriptionItem[][] = [];
+      let currentHeight = 0;
+
+      data.prescription.prescription_items.forEach((item, index) => {
+          const itemHeight = items[index]?.offsetHeight || 50; // Use measured height or fallback
+
+          if (currentHeight + itemHeight > contentAvailableHeight && currentPageItems.length > 0) {
+              pages.push(currentPageItems);
+              currentPageItems = [];
+              currentHeight = 0;
+          }
+          currentPageItems.push(item);
+          currentHeight += itemHeight;
+      });
+
+      if (currentPageItems.length > 0) {
+          pages.push(currentPageItems);
+      }
+
+      setPaginatedItems(pages);
+      // We are done with measurement, no need to wait for PDF generation
+      setLoading(false);
+
+  }, [data]);
+
 
   const getFontEmbedCss = async () => {
     try {
@@ -535,7 +607,7 @@ export default function PrintPage() {
 
 
   const generatePdf = async () => {
-      if (!data) return;
+      if (!data || paginatedItems.length === 0) return;
       setLoading(true);
 
       const { prescription } = data;
@@ -550,13 +622,19 @@ export default function PrintPage() {
       try {
         const fontEmbedCss = await getFontEmbedCss();
         
-        if (printRef.current) {
-            const dataUrl = await toPng(printRef.current, { 
+        for (let i = 0; i < paginatedItems.length; i++) {
+          const pageElement = pageRefs.current[i];
+          if (pageElement) {
+            if (i > 0) {
+              doc.addPage();
+            }
+            const dataUrl = await toPng(pageElement, { 
                 cacheBust: true, 
                 pixelRatio: 2,
                 fontEmbedCss: fontEmbedCss,
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
+          }
         }
         
         doc.save(`receta-${prescription.patient_details.name.replace(/\s/g, '_')}-${prescription.id}.pdf`);
@@ -589,9 +667,69 @@ export default function PrintPage() {
             {loading ? 'Generando...' : <><Printer className="mr-2 h-4 w-4" />Descargar PDF</>}
           </Button>
         </div>
-        <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg">
-            <LayoutSelector data={data} printRef={printRef} />
+
+        {/* This is the visible container for the final output */}
+        <div id="pdf-container" className="max-w-4xl mx-auto shadow-lg space-y-4">
+          {paginatedItems.map((items, index) => (
+             <PageComponent 
+                key={index}
+                ref={el => pageRefs.current[index] = el}
+                data={data}
+                items={items}
+                pageNumber={index + 1}
+                totalPages={paginatedItems.length}
+             />
+          ))}
         </div>
+        
+        {/* This is the invisible container used for measurement before pagination is finalized */}
+        {loading && (
+          <div className="absolute top-0 left-0" style={{ zIndex: -1, opacity: 0, pointerEvents: 'none' }}>
+              <div ref={measurementRef} style={{ width: '816px', height: '1056px' }}>
+                {data && <MeasurementLayout data={data} />}
+              </div>
+          </div>
+        )}
     </div>
   );
 }
+
+
+// A simplified layout for measurement purposes only
+function MeasurementLayout({ data }: { data: FullPrescriptionData }) {
+    return (
+        <div style={{display: 'flex', flexDirection: 'column', height: '100%'}}>
+             <header data-id="header" style={{padding: '3rem'}}>
+                 {/* Simplified Header Content */}
+                 <div style={{height: '150px'}}>Header Placeholder</div>
+             </header>
+             <div data-id="content-area" className="space-y-4 px-12">
+                 {data.prescription.prescription_items.map((item, index) => (
+                    <div key={index} className="pl-4 pb-3 border-b border-dashed">
+                      <p className="font-semibold text-md">
+                      {index + 1}. {item.medication_details.name}
+                      {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
+                      {' - '}
+                      {item.medication_details.dosage}
+                      </p>
+                      <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4">
+                          <span>Vía: {item.medication_details.route}</span>
+                          <span>Frecuencia: {item.medication_details.frequency}</span>
+                          <span>Duración: {item.medication_details.duration}</span>
+                      </div>
+                      {item.medication_details.indications && (
+                      <p className="text-sm mt-1 pl-4">
+                          Indicaciones: {item.medication_details.indications}
+                      </p>
+                      )}
+                  </div>
+                 ))}
+             </div>
+             <footer data-id="footer" className="mt-auto" style={{padding: '3rem'}}>
+                 {/* Simplified Footer Content */}
+                 <div style={{height: '150px'}}>Footer Placeholder</div>
+             </footer>
+        </div>
+    );
+}
+
