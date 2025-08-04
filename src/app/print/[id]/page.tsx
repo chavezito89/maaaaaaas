@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -367,7 +368,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
             </div>
           </header>
 
-          <Separator className="my-4 border-gray-300" />
+          <Separator className="mt-4 mb-0 border-gray-300" />
           
           <div className="text-sm space-y-1">
               <div className="grid grid-cols-1">
@@ -732,4 +733,3 @@ function MeasurementLayout({ data }: { data: FullPrescriptionData }) {
         </div>
     );
 }
-
