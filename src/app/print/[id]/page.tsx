@@ -368,21 +368,21 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
             </div>
           </header>
           
-          <div className="text-sm space-y-1">
-              <div className="grid grid-cols-1">
-                  <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
-              </div>
+          <div className="flex justify-between text-sm">
+            {/* Patient Info on the left */}
+            <div>
+              <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
               <div className="grid grid-cols-3 gap-x-4">
                   <div><strong style={dynamicTextColor}>Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
                   <div><strong style={dynamicTextColor}>Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
                   <div className="capitalize"><strong style={dynamicTextColor}>Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
               </div>
-               <div className="grid grid-cols-3 gap-x-4 mt-1">
-                  <div><strong style={dynamicTextColor}>Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
-                  <div>
-                      <strong style={dynamicTextColor}>Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d/MM/yy", { locale: es })}</span>
-                  </div>
-              </div>
+            </div>
+            {/* Folio and Date on the right */}
+            <div className="text-right">
+              <div><strong style={dynamicTextColor}>Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
+              <div><strong style={dynamicTextColor}>Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d/MM/yy", { locale: es })}</span></div>
+            </div>
           </div>
 
           <div className="space-y-4 flex-grow mt-2.5">
