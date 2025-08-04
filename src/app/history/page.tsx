@@ -18,9 +18,10 @@ import {
 } from "@/components/ui/card";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -46,36 +47,66 @@ interface Prescription {
 
 export default function HistoryPage() {
   const [prescriptions, setPrescriptions] = React.useState<Prescription[]>([]);
+  const [filteredPrescriptions, setFilteredPrescriptions] = React.useState<Prescription[]>([]);
   const [loading, setLoading] = React.useState(true);
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [sortOption, setSortOption] = React.useState("newest");
   const { toast } = useToast();
   const router = useRouter();
 
-  const fetchHistory = async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("prescriptions")
-      .select(`
-        id,
-        created_at,
-        patient_details,
-        prescription_items (
-          medication_details
-        )
-      `)
-      .order('created_at', { ascending: false });
+  React.useEffect(() => {
+    const fetchHistory = async () => {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("prescriptions")
+        .select(`
+          id,
+          created_at,
+          patient_details,
+          prescription_items (
+            medication_details
+          )
+        `);
 
-    if (error) {
-      console.error("Error fetching history:", error);
-      toast({ title: "Error", description: "No se pudo cargar el historial.", variant: 'destructive' });
-    } else {
-      setPrescriptions(data as any);
-    }
-    setLoading(false);
-  };
+      if (error) {
+        console.error("Error fetching history:", error);
+        toast({ title: "Error", description: "No se pudo cargar el historial.", variant: 'destructive' });
+        setPrescriptions([]);
+      } else {
+        setPrescriptions(data as any || []);
+      }
+      setLoading(false);
+    };
+    fetchHistory();
+  }, [toast]);
 
   React.useEffect(() => {
-    fetchHistory();
-  }, []);
+    let processedData = [...prescriptions];
+
+    // 1. Filter by search term
+    if (searchTerm) {
+      processedData = processedData.filter(p => 
+        p.patient_details.name.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // 2. Sort based on sort option
+    switch (sortOption) {
+      case 'newest':
+        processedData.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        break;
+      case 'oldest':
+        processedData.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        break;
+      case 'patient':
+        processedData.sort((a, b) => a.patient_details.name.localeCompare(b.patient_details.name));
+        break;
+    }
+
+    setFilteredPrescriptions(processedData);
+
+  }, [searchTerm, sortOption, prescriptions]);
+
 
   return (
     <Card>
@@ -93,7 +124,8 @@ export default function HistoryPage() {
               type="search"
               placeholder="Buscar por paciente..."
               className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
-              disabled
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
           <DropdownMenu>
@@ -106,12 +138,13 @@ export default function HistoryPage() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Filtrar por</DropdownMenuLabel>
+              <DropdownMenuLabel>Ordenar por</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuCheckboxItem checked>
-                Paciente
-              </DropdownMenuCheckboxItem>
-              <DropdownMenuCheckboxItem>Fecha</DropdownMenuCheckboxItem>
+              <DropdownMenuRadioGroup value={sortOption} onValueChange={setSortOption}>
+                <DropdownMenuRadioItem value="newest">Más Recientes</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="oldest">Más Antiguas</DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="patient">Paciente (A-Z)</DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
@@ -134,12 +167,14 @@ export default function HistoryPage() {
                 <TableRow>
                     <TableCell colSpan={5} className="text-center">Cargando...</TableCell>
                 </TableRow>
-            ) : prescriptions.length === 0 ? (
+            ) : filteredPrescriptions.length === 0 ? (
                  <TableRow>
-                    <TableCell colSpan={5} className="text-center">No se encontraron recetas.</TableCell>
+                    <TableCell colSpan={5} className="text-center">
+                        {searchTerm ? "No se encontraron resultados para su búsqueda." : "No se encontraron recetas."}
+                    </TableCell>
                 </TableRow>
             ) : (
-                prescriptions.map((p) => (
+                filteredPrescriptions.map((p) => (
                 <TableRow key={p.id}>
                     <TableCell className="font-medium">RX-{p.id}</TableCell>
                     <TableCell>{p.patient_details.name}</TableCell>
