@@ -35,6 +35,14 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 
 interface Layout {
     id: number;
@@ -51,6 +59,8 @@ export default function AdminPage() {
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const addFormRef = useRef<HTMLFormElement>(null);
+  const [selectedLayoutForBg, setSelectedLayoutForBg] = useState<string | undefined>(undefined);
+
 
   const fetchLayouts = async () => {
     setLoading(true);
@@ -75,7 +85,14 @@ export default function AdminPage() {
     const description = formData.get('description') as string;
     const content = formData.get('content') as string;
     const preview_url = formData.get('preview_url') as string;
-    const background_url = formData.get('background_url') as string;
+
+    let background_url = undefined;
+    if (selectedLayoutForBg) {
+        const selectedLayout = layouts.find(l => l.id.toString() === selectedLayoutForBg);
+        if(selectedLayout) {
+            background_url = selectedLayout.background_url;
+        }
+    }
 
     let parsedContent;
     try {
@@ -92,6 +109,7 @@ export default function AdminPage() {
        toast({ title: "Éxito", description: "Plantilla agregada correctamente." });
        fetchLayouts();
        addFormRef.current?.reset();
+       setSelectedLayoutForBg(undefined);
        setIsAddDialogOpen(false);
     }
   };
@@ -150,8 +168,19 @@ export default function AdminPage() {
                       <Input id="preview_url" name="preview_url" placeholder="https://placehold.co/400x520.png" className="col-span-3" />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="background_url" className="text-right">URL de Fondo</Label>
-                      <Input id="background_url" name="background_url" placeholder="https://.../marco.png" className="col-span-3" />
+                        <Label htmlFor="background_url_select" className="text-right">Usar Fondo de</Label>
+                        <Select onValueChange={setSelectedLayoutForBg} value={selectedLayoutForBg}>
+                            <SelectTrigger className="col-span-3" id="background_url_select">
+                                <SelectValue placeholder="Seleccionar plantilla para reutilizar su fondo..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {layouts.filter(l => l.background_url).map(l => (
+                                    <SelectItem key={l.id} value={l.id.toString()}>
+                                        {l.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
                      <div className="grid grid-cols-4 items-start gap-4">
                       <Label htmlFor="content" className="text-right pt-2">Contenido JSON</Label>
