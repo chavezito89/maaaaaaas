@@ -368,7 +368,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
             </div>
           </header>
 
-          <Separator className="mt-4 mb-0 border-gray-300" />
+          <Separator className="mt-4 mb-2.5 border-gray-300" />
           
           <div className="text-sm space-y-1">
               <div className="grid grid-cols-1">
@@ -385,9 +385,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
               </div>
           </div>
 
-          <Separator className="my-4 border-gray-300" />
-
-          <div className="space-y-4 flex-grow -mt-4">
+          <div className="space-y-4 flex-grow mt-4">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
