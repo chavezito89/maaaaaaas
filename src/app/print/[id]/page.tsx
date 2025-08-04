@@ -390,7 +390,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
               {items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
                   <p className="font-semibold text-md text-black">
-                  <span style={dynamicTextColor}>{index + 1}. {item.medication_details.name}</span>
+                  <span style={dynamicTextColor}>{(pageNumber - 1) * 6 + index + 1}. {item.medication_details.name}</span>
                   {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
                   {' - '}
                   <span style={dynamicTextColor}>{item.medication_details.dosage}</span>
@@ -467,9 +467,6 @@ export default function PrintPage() {
   const [paginatedItems, setPaginatedItems] = React.useState<PrescriptionItem[][]>([]);
   const pageRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
-  // Invisible container for measurement
-  const measurementRef = React.useRef<HTMLDivElement>(null);
-
 
   React.useEffect(() => {
     if (!id) return;
@@ -511,8 +508,17 @@ export default function PrintPage() {
         };
 
         setData(fullData);
-        // Initially, put all items on one page for measurement
-        setPaginatedItems([fullData.prescription.prescription_items]);
+        
+        // Paginate with a hard limit of 6 items per page
+        const allItems = fullData.prescription.prescription_items;
+        const pages: PrescriptionItem[][] = [];
+        const itemsPerPage = 6;
+        for (let i = 0; i < allItems.length; i += itemsPerPage) {
+            pages.push(allItems.slice(i, i + itemsPerPage));
+        }
+        setPaginatedItems(pages);
+        setLoading(false);
+
 
       } catch (err: any) {
         setError(err.message);
@@ -522,50 +528,6 @@ export default function PrintPage() {
 
     fetchPrescriptionData();
   }, [id]);
-
-  // Effect for paginating content after it has rendered for measurement
-  React.useEffect(() => {
-      if (!data || !measurementRef.current) return;
-
-      const container = measurementRef.current;
-      const header = container.querySelector('[data-id="header"]') as HTMLElement;
-      const footer = container.querySelector('[data-id="footer"]') as HTMLElement;
-      const contentArea = container.querySelector('[data-id="content-area"]') as HTMLElement;
-      const items = Array.from(contentArea.children) as HTMLElement[];
-
-      if (!header || !footer || !contentArea) return;
-      
-      const pageHeight = container.clientHeight;
-      const headerHeight = header.offsetHeight;
-      const footerHeight = footer.offsetHeight;
-      const contentAvailableHeight = pageHeight - headerHeight - footerHeight;
-      
-      let currentPageItems: PrescriptionItem[] = [];
-      const pages: PrescriptionItem[][] = [];
-      let currentHeight = 0;
-
-      data.prescription.prescription_items.forEach((item, index) => {
-          const itemHeight = items[index]?.offsetHeight || 50; // Use measured height or fallback
-
-          if (currentHeight + itemHeight > contentAvailableHeight && currentPageItems.length > 0) {
-              pages.push(currentPageItems);
-              currentPageItems = [];
-              currentHeight = 0;
-          }
-          currentPageItems.push(item);
-          currentHeight += itemHeight;
-      });
-
-      if (currentPageItems.length > 0) {
-          pages.push(currentPageItems);
-      }
-
-      setPaginatedItems(pages);
-      // We are done with measurement, no need to wait for PDF generation
-      setLoading(false);
-
-  }, [data]);
-
 
   const generatePdf = async () => {
       if (!data || paginatedItems.length === 0) return;
@@ -639,54 +601,6 @@ export default function PrintPage() {
              />
           ))}
         </div>
-        
-        {/* This is the invisible container used for measurement before pagination is finalized */}
-        {loading && (
-          <div className="absolute top-0 left-0" style={{ zIndex: -1, opacity: 0, pointerEvents: 'none' }}>
-              <div ref={measurementRef} style={{ width: '816px', height: '1056px' }}>
-                {data && <MeasurementLayout data={data} />}
-              </div>
-          </div>
-        )}
     </div>
   );
-}
-
-
-// A simplified layout for measurement purposes only
-function MeasurementLayout({ data }: { data: FullPrescriptionData }) {
-    return (
-        <div style={{display: 'flex', flexDirection: 'column', height: '100%'}}>
-             <header data-id="header" style={{padding: '3rem'}}>
-                 {/* Simplified Header Content */}
-                 <div style={{height: '150px'}}>Header Placeholder</div>
-             </header>
-             <div data-id="content-area" className="space-y-4 px-12">
-                 {data.prescription.prescription_items.map((item, index) => (
-                    <div key={index} className="pl-4 pb-3 border-b border-dashed">
-                      <p className="font-semibold text-md">
-                      {index + 1}. {item.medication_details.name}
-                      {item.medication_details.commercialName && ` (${item.medication_details.commercialName})`}
-                      {' - '}
-                      {item.medication_details.dosage}
-                      </p>
-                      <div className="grid grid-cols-3 gap-x-4 text-sm mt-1 pl-4">
-                          <span>Vía: {item.medication_details.route}</span>
-                          <span>Frecuencia: {item.medication_details.frequency}</span>
-                          <span>Duración: {item.medication_details.duration}</span>
-                      </div>
-                      {item.medication_details.indications && (
-                      <p className="text-sm mt-1 pl-4">
-                          Indicaciones: {item.medication_details.indications}
-                      </p>
-                      )}
-                  </div>
-                 ))}
-             </div>
-             <footer data-id="footer" className="mt-auto" style={{padding: '3rem'}}>
-                 {/* Simplified Footer Content */}
-                 <div style={{height: '150px'}}>Footer Placeholder</div>
-             </footer>
-        </div>
-    );
 }
