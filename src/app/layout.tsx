@@ -5,7 +5,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MainNav } from "@/components/main-nav";
-import { Logo } from "@/components/icons";
+import { Stethoscope } from "lucide-react";
 
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
@@ -37,7 +37,7 @@ export default function RootLayout({
                 href="/"
                 className="flex h-14 items-center justify-center gap-2 text-lg font-semibold"
               >
-                <Logo className="h-6 w-6 text-primary" />
+                <Stethoscope className="h-6 w-6 text-primary" />
                 <span className="sr-only">MediScript Pro</span>
               </Link>
               <MainNav />
