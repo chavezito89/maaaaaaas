@@ -385,9 +385,9 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
               </div>
           </div>
 
-          <Separator className="my-4 border-gray-300 pb-[16px]" />
+          <Separator className="my-4 border-gray-300" />
 
-          <div className="space-y-4 flex-grow">
+          <div className="space-y-4 flex-grow -mt-4">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
