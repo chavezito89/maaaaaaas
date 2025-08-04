@@ -59,6 +59,7 @@ interface Layout {
     id: number;
     name: string;
     content: any; // The JSON content of the layout
+    background_url?: string;
 }
 
 interface FullPrescriptionData {
@@ -79,7 +80,7 @@ Handlebars.registerHelper('formatDate', (date, formatString) => {
         return date;
     }
 });
-Handlebars.registerHelper('if', function(conditional, options) {
+Handlebars.registerHelper('if', function(this: any, conditional: any, options: any) {
     if (conditional) {
         return options.fn(this);
     } else {
@@ -138,7 +139,7 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         }
 
         // Handle dynamic styles like display
-        if (style.display && style.display.includes('{{')) {
+        if (style.display && typeof style.display === 'string' && style.display.includes('{{')) {
             try {
                 style.display = getTemplate(style.display)(renderContext) as any;
             } catch (e) {
@@ -148,14 +149,14 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         
         switch (element.type) {
             case 'text':
-                return <div key={key} style={style}>{content}</div>;
+                return <div key={key} style={style} dangerouslySetInnerHTML={{ __html: content as string }}></div>;
             
             case 'image':
                 const src = content as string;
                 if (!src) return null;
                 return (
                     <div key={key} style={style}>
-                        <Image src={src} alt={element.id} layout="fill" objectFit="contain" unoptimized />
+                        <Image src={src} alt={element.id || 'image'} layout="fill" objectFit="contain" unoptimized />
                     </div>
                 );
             
@@ -176,12 +177,11 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
                                     {element.itemTemplate.elements.map((el: any, elIndex: number) => {
                                         try {
                                            const elStyle = { ...el.style };
-                                            if (elStyle.display && elStyle.display.includes('{{')) {
+                                            if (elStyle.display && typeof elStyle.display === 'string' && elStyle.display.includes('{{')) {
                                                elStyle.display = getTemplate(elStyle.display)(itemContext);
                                             }
                                             return (
-                                                <div key={elIndex} style={elStyle}>
-                                                    {getTemplate(el.data)(itemContext)}
+                                                <div key={elIndex} style={elStyle} dangerouslySetInnerHTML={{ __html: getTemplate(el.data)(itemContext) }}>
                                                 </div>
                                             );
                                         } catch (e) {
@@ -208,6 +208,10 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         overflow: 'hidden',
         color: 'black',
         margin: '0 auto',
+        backgroundImage: layout.background_url ? `url(${layout.background_url})` : 'none',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
     };
 
     return (
@@ -356,7 +360,9 @@ export default function PrintPage() {
           {paginatedItems.map((items, index) => (
              <DynamicLayoutRenderer 
                 key={index}
-                ref={el => pageRefs.current[index] = el}
+                ref={el => {
+                  if(el) pageRefs.current[index] = el;
+                }}
                 data={data}
                 items={items}
                 pageNumber={index + 1}

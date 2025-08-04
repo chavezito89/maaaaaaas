@@ -41,6 +41,7 @@ interface Layout {
     name: string;
     description: string;
     preview_url: string;
+    background_url?: string;
     content: any;
 }
 
@@ -74,6 +75,7 @@ export default function AdminPage() {
     const description = formData.get('description') as string;
     const content = formData.get('content') as string;
     const preview_url = formData.get('preview_url') as string;
+    const background_url = formData.get('background_url') as string;
 
     let parsedContent;
     try {
@@ -83,7 +85,7 @@ export default function AdminPage() {
         return;
     }
 
-    const { error } = await supabase.from('layouts').insert({ name, description, content: parsedContent, preview_url });
+    const { error } = await supabase.from('layouts').insert({ name, description, content: parsedContent, preview_url, background_url });
     if (error) {
        toast({ title: "Error", description: "No se pudo agregar la plantilla. " + error.message, variant: 'destructive' });
     } else {
@@ -146,6 +148,10 @@ export default function AdminPage() {
                     <div className="grid grid-cols-4 items-center gap-4">
                       <Label htmlFor="preview_url" className="text-right">URL de Previa</Label>
                       <Input id="preview_url" name="preview_url" placeholder="https://placehold.co/400x520.png" className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="background_url" className="text-right">URL de Fondo</Label>
+                      <Input id="background_url" name="background_url" placeholder="https://.../marco.png" className="col-span-3" />
                     </div>
                      <div className="grid grid-cols-4 items-start gap-4">
                       <Label htmlFor="content" className="text-right pt-2">Contenido JSON</Label>
