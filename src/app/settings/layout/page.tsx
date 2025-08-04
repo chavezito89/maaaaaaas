@@ -96,6 +96,7 @@ export default function LayoutEditorPage() {
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+         // Re-fetch to revert optimistic UI update on error
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
