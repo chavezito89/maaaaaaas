@@ -532,7 +532,7 @@ function PreviewWatcher({ form }: { form: any }) {
     <ScrollArea className="h-[60vh] p-4 bg-muted/30 rounded-lg">
       <div className="space-y-4 text-sm">
         <div className="text-center">
-            {settings?.logo_url && <Image src={settings.logo_url} alt="Logo" width={80} height={80} className="mx-auto mb-2"/>}
+            {settings?.logo_url && <Image src={settings.logo_url} alt="Logo" width={68} height={68} className="mx-auto mb-2"/>}
             <h3 className="font-bold text-lg">{getDoctorTitle()}{settings?.doctor_name || "Nombre Completo"}</h3>
             <p className="text-xs text-muted-foreground">
               {settings?.specialty ? `${settings.specialty} | ` : ''}

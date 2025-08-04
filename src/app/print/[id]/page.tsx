@@ -179,7 +179,7 @@ const Layout1 = React.forwardRef<HTMLDivElement, {
           <header className="flex justify-between items-start">
               <div className="text-left w-1/2">
                   {settings.logo_url && (
-                  <Image src={settings.logo_url} alt="Logo" width={80} height={80} className="mb-2" unoptimized/>
+                  <Image src={settings.logo_url} alt="Logo" width={68} height={68} className="mb-2" unoptimized/>
                   )}
                   <h2 className="font-bold text-lg">{settings.clinic_name || ''}</h2>
               </div>
@@ -353,7 +353,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
       <div style={contentStyle}>
            <header className="mb-4">
             <div className="flex justify-between items-center mb-4">
-                <div className="relative w-1/2 h-[120px]">
+                <div className="relative w-1/2 h-[102px]">
                   <Image src={settings.logo_url || 'https://placehold.co/400x250.png'} alt="Logo" fill style={{objectFit: "contain", objectPosition: "left"}} unoptimized/>
                 </div>
                 <div className="text-right text-sm">
@@ -385,7 +385,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
               </div>
           </div>
 
-          <Separator className="my-4 border-gray-300" />
+          <Separator className="my-4 border-gray-300 pb-[16px]" />
 
           <div className="space-y-4 flex-grow">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>

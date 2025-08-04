@@ -270,7 +270,7 @@ export default function SettingsPage() {
                         {settings.logo_url && (
                             <div className="mt-2">
                                 <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
-                                <Image src={settings.logo_url} alt="Logo actual" width={80} height={80} className="bg-slate-200 rounded p-1"/>
+                                <Image src={settings.logo_url} alt="Logo actual" width={68} height={68} className="bg-slate-200 rounded p-1"/>
                             </div>
                         )}
                          <p className="text-xs text-muted-foreground">
