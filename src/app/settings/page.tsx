@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -41,8 +42,8 @@ interface Settings {
   clinic_name?: string;
   signature_url?: string;
   logo_url?: string;
-  frame_url?: string; // This will now be set from the layout editor
   doctor_gender?: 'male' | 'female' | 'other';
+  layout_id?: number;
 }
 
 export default function SettingsPage() {
@@ -235,7 +236,7 @@ export default function SettingsPage() {
         <CardHeader>
           <CardTitle>Personalización de Receta</CardTitle>
           <CardDescription>
-            Personalice el aspecto de sus recetas con logos y firmas. La selección del marco se gestiona desde el Editor de Plantillas.
+            Personalice el aspecto de sus recetas con logos, firmas y plantillas.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
@@ -290,7 +291,7 @@ export default function SettingsPage() {
                              <div>
                                 <h4 className="font-semibold text-base">Editor de Plantillas de Receta</h4>
                                 <p className="text-sm text-muted-foreground">
-                                    Seleccione el marco de su receta de la librería global.
+                                    Seleccione la plantilla para sus recetas.
                                 </p>
                             </div>
                         </div>
@@ -310,5 +311,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

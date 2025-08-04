@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -8,6 +9,7 @@ import {
   Pill,
   Settings,
   Users,
+  Shield,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -45,6 +47,11 @@ export function MainNav() {
       href: "/settings",
       label: "Configuración",
       icon: Settings,
+    },
+    {
+      href: "/admin",
+      label: "Admin",
+      icon: Shield,
     },
   ];
 
