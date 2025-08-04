@@ -174,7 +174,7 @@ export default function AdminPage() {
                                 <SelectValue placeholder="Seleccionar plantilla para reutilizar su fondo..." />
                             </SelectTrigger>
                             <SelectContent>
-                                {layouts.filter(l => l.background_url).map(l => (
+                                {layouts.map(l => (
                                     <SelectItem key={l.id} value={l.id.toString()}>
                                         {l.name}
                                     </SelectItem>
