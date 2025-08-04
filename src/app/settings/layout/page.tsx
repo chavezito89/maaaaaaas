@@ -4,7 +4,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, Palette, XCircle, Image as ImageIcon, Droplets } from "lucide-react";
+import { CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -18,8 +18,6 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
 
 interface LayoutAsset {
   id: number;
