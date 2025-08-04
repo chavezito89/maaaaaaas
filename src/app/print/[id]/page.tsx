@@ -567,44 +567,6 @@ export default function PrintPage() {
   }, [data]);
 
 
-  const getFontEmbedCss = async () => {
-    try {
-      const fontUrl = "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap";
-      const cssResponse = await fetch(fontUrl);
-      if (!cssResponse.ok) return '';
-
-      const cssText = await cssResponse.text();
-      
-      const fontFaces = await Promise.all(
-        cssText.match(/@font-face\s*{[^}]+}/g)?.map(async (rule) => {
-          const urlMatch = rule.match(/url\(([^)]+)\)/);
-          if (!urlMatch) return rule;
-
-          const fontUrl = urlMatch[1].replace(/['"]/g, '');
-          try {
-            const fontResponse = await fetch(fontUrl);
-            if (!fontResponse.ok) return rule;
-
-            const fontBuffer = await fontResponse.arrayBuffer();
-            const base64Font = btoa(new Uint8Array(fontBuffer).reduce((data, byte) => data + String.fromCharCode(byte), ''));
-            const mimeType = fontResponse.headers.get('content-type') || 'font/woff2';
-
-            return rule.replace(urlMatch[0], `url('data:${mimeType};base64,${base64Font}')`);
-          } catch(e) {
-            console.error(e);
-            return rule;
-          }
-        }) || []
-      );
-      
-      return fontFaces.join('\n');
-    } catch (e) {
-      console.error("Error fetching or embedding fonts:", e);
-      return '';
-    }
-  };
-
-
   const generatePdf = async () => {
       if (!data || paginatedItems.length === 0) return;
       setLoading(true);
@@ -619,8 +581,6 @@ export default function PrintPage() {
       const pageHeight = doc.internal.pageSize.getHeight();
 
       try {
-        const fontEmbedCss = await getFontEmbedCss();
-        
         for (let i = 0; i < paginatedItems.length; i++) {
           const pageElement = pageRefs.current[i];
           if (pageElement) {
@@ -630,7 +590,6 @@ export default function PrintPage() {
             const dataUrl = await toPng(pageElement, { 
                 cacheBust: true, 
                 pixelRatio: 2,
-                fontEmbedCss: fontEmbedCss,
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
           }
