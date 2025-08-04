@@ -367,17 +367,17 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
                 <p className="text-black">Céd. Prof. {settings.professional_id || '0000000'}</p>
             </div>
           </header>
-
-          <Separator className="mt-4 mb-2.5 border-gray-300" />
           
           <div className="text-sm space-y-1">
               <div className="grid grid-cols-1">
                   <div><strong style={dynamicTextColor}>Paciente:</strong> <span className="text-black">{prescription.patient_details.name}</span></div>
               </div>
-              <div className="grid grid-cols-5 gap-x-4">
+              <div className="grid grid-cols-3 gap-x-4">
                   <div><strong style={dynamicTextColor}>Edad:</strong> <span className="text-black">{prescription.patient_details.age} años</span></div>
                   <div><strong style={dynamicTextColor}>Peso:</strong> <span className="text-black">{prescription.patient_details.weight} kg</span></div>
                   <div className="capitalize"><strong style={dynamicTextColor}>Sexo:</strong> <span className="text-black">{prescription.patient_details.sex}</span></div>
+              </div>
+               <div className="grid grid-cols-3 gap-x-4 mt-1">
                   <div><strong style={dynamicTextColor}>Folio:</strong> <span className="text-black">RX-{String(prescription.id).padStart(6, '0')}</span></div>
                   <div>
                       <strong style={dynamicTextColor}>Fecha:</strong> <span className="text-black">{format(new Date(prescription.created_at), "d/MM/yy", { locale: es })}</span>
@@ -385,7 +385,7 @@ const Layout5 = React.forwardRef<HTMLDivElement, {
               </div>
           </div>
 
-          <div className="space-y-4 flex-grow mt-4">
+          <div className="space-y-4 flex-grow mt-2.5">
               <h3 className="font-bold text-lg mb-2" style={dynamicTextColor}>Rx.</h3>
               {items.map((item, index) => (
               <div key={index} className="pl-4 pb-3 border-b border-dashed">
