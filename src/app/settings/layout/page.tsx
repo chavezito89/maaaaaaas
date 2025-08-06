@@ -54,9 +54,9 @@ export default function LayoutEditorPage() {
         .from("settings")
         .select("id, layout_id") 
         .eq("id", 1)
-        .single();
+        .maybeSingle();
 
-      if (settingsError && settingsError.code !== 'PGRST116') throw settingsError;
+      if (settingsError) throw settingsError;
       
       if (settingsData) {
         setSettings(settingsData);
@@ -189,3 +189,5 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
+
+    

@@ -1,4 +1,5 @@
 
+
 "use client";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -65,16 +66,19 @@ const prescriptionFormSchema = z.object({
 
 type PrescriptionFormValues = z.infer<typeof prescriptionFormSchema>;
 
-interface Settings {
+interface SettingsData {
+  id?: number;
   doctor_name?: string;
   professional_id?: string;
   specialty?: string;
+  doctor_gender?: 'male' | 'female' | 'other';
+  clinic_name?: string;
   address?: string;
   phone?: string;
+  email?: string;
   logo_url?: string;
   signature_url?: string;
-  email?: string;
-  doctor_gender?: 'male' | 'female' | 'other';
+  layout_id?: number;
 }
 
 interface Patient {
@@ -497,18 +501,16 @@ export default function Home() {
 function PreviewWatcher({ form }: { form: any }) {
   const values = form.watch();
   const [currentDate, setCurrentDate] = React.useState("");
-  const [settings, setSettings] = React.useState<Settings | null>(null);
+  const [settings, setSettings] = React.useState<SettingsData | null>(null);
 
   React.useEffect(() => {
     const fetchSettings = async () => {
-      const { data, error } = await supabase
-        .from("settings")
-        .select("*")
-        .eq("id", 1)
-        .single();
+      const { data: settingsData, error: settingsError } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+      const { data: doctorData, error: doctorError } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
+      const { data: clinicData, error: clinicError } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
       
-      if (data) {
-        setSettings(data);
+      if (settingsData || doctorData || clinicData) {
+        setSettings({ ...settingsData, ...doctorData, ...clinicData });
       }
     };
     fetchSettings();
@@ -583,6 +585,8 @@ function PreviewWatcher({ form }: { form: any }) {
     </ScrollArea>
   );
 }
+
+    
 
     
 

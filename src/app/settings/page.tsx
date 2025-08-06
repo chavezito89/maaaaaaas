@@ -30,28 +30,29 @@ import {
 } from "@/components/ui/select";
 
 
-interface Settings {
+interface SettingsData {
   id?: number;
   doctor_name?: string;
   professional_id?: string;
   specialty?: string;
+  doctor_gender?: 'male' | 'female' | 'other';
+  clinic_name?: string;
   address?: string;
   phone?: string;
   email?: string;
-  clinic_name?: string;
-  signature_url?: string;
   logo_url?: string;
-  doctor_gender?: 'male' | 'female' | 'other';
+  signature_url?: string;
   layout_id?: number;
 }
+
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const [settings, setSettings] = React.useState<Settings>({});
-  const [initialSettings, setInitialSettings] = React.useState<Settings>({});
+  const [settings, setSettings] = React.useState<SettingsData>({});
+  const [initialSettings, setInitialSettings] = React.useState<SettingsData>({});
   const [loading, setLoading] = React.useState(true);
   const [saveStatus, setSaveStatus] = React.useState<SaveStatus>('idle');
   const [isInitialLoad, setIsInitialLoad] = React.useState(true);
@@ -60,48 +61,75 @@ export default function SettingsPage() {
   const logoInputRef = React.useRef<HTMLInputElement>(null);
   const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
   
-  React.useEffect(() => {
-    const fetchSettings = async () => {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("settings")
-        .select("*")
-        .eq("id", 1) 
-        .single();
-
-      if (error && error.code !== 'PGRST116') {
-        console.error("Error fetching settings", error);
-        toast({ title: "Error", description: "No se pudo cargar la configuración." });
-      } else if (data) {
-        setSettings(data);
-        setInitialSettings(data);
-      }
-      setLoading(false);
-      setTimeout(() => setIsInitialLoad(false), 500);
-    };
-    fetchSettings();
-  }, [toast]);
-  
-  
-  const handleSave = React.useCallback(async (updatedSettings: Partial<Settings>) => {
-    setSaveStatus('saving');
+  const fetchAllSettings = React.useCallback(async () => {
+    setLoading(true);
     try {
-      const finalSettings = {
-        ...settings, 
-        ...updatedSettings, 
-        id: 1, 
+      const { data: settingsData, error: settingsError } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+      if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
+
+      const { data: doctorData, error: doctorError } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
+      if (doctorError) throw new Error(`Error en doctor_info: ${doctorError.message}`);
+
+      const { data: clinicData, error: clinicError } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
+      if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
+      
+      const combinedData = {
+        ...settingsData,
+        ...doctorData,
+        ...clinicData,
       };
-      
-      const { data, error } = await supabase
-        .from("settings")
-        .upsert(finalSettings, { onConflict: 'id' })
-        .select()
-        .single();
+
+      setSettings(combinedData);
+      setInitialSettings(combinedData);
+
+    } catch (error: any) {
+       console.error("Error fetching settings", error);
+       toast({ title: "Error", description: "No se pudo cargar la configuración: " + error.message, variant: 'destructive' });
+    } finally {
+        setLoading(false);
+        setTimeout(() => setIsInitialLoad(false), 500);
+    }
+  }, [toast]);
+
+  React.useEffect(() => {
+    fetchAllSettings();
+  }, [fetchAllSettings]);
+  
+  const handleSave = React.useCallback(async (updatedFields: Partial<SettingsData>) => {
+    setSaveStatus('saving');
     
-      if (error) throw error;
-      
-      setSettings(data as Settings);
-      setInitialSettings(data as Settings);
+    const doctorFields: Partial<SettingsData> = {};
+    const clinicFields: Partial<SettingsData> = {};
+    const settingsFields: Partial<SettingsData> = {};
+
+    Object.keys(updatedFields).forEach(key => {
+        const fieldKey = key as keyof SettingsData;
+        if(['doctor_name', 'professional_id', 'specialty', 'doctor_gender'].includes(fieldKey)) {
+            (doctorFields as any)[fieldKey] = updatedFields[fieldKey];
+        } else if (['clinic_name', 'address', 'phone', 'email'].includes(fieldKey)) {
+             (clinicFields as any)[fieldKey] = updatedFields[fieldKey];
+        } else {
+             (settingsFields as any)[fieldKey] = updatedFields[fieldKey];
+        }
+    });
+
+    try {
+        if(Object.keys(doctorFields).length > 0) {
+            const { error } = await supabase.from('doctor_info').upsert({ id: 1, ...doctorFields }, { onConflict: 'id' });
+            if (error) throw new Error(`Error en doctor_info: ${error.message}`);
+        }
+        if(Object.keys(clinicFields).length > 0) {
+            const { error } = await supabase.from('clinic_info').upsert({ id: 1, ...clinicFields }, { onConflict: 'id' });
+            if (error) throw new Error(`Error en clinic_info: ${error.message}`);
+        }
+        if(Object.keys(settingsFields).length > 0) {
+            const { error } = await supabase.from('settings').upsert({ id: 1, ...settingsFields }, { onConflict: 'id' });
+            if (error) throw new Error(`Error en settings: ${error.message}`);
+        }
+
+      const newFullSettings = {...settings, ...updatedFields};
+      setSettings(newFullSettings);
+      setInitialSettings(newFullSettings);
       setSaveStatus('saved');
       
     } catch (error: any) {
@@ -117,6 +145,17 @@ export default function SettingsPage() {
     }
   }, [toast, settings]);
   
+   const getChangedFields = (current: SettingsData, initial: SettingsData): Partial<SettingsData> => {
+        const changes: Partial<SettingsData> = {};
+        for (const key in current) {
+            const fieldKey = key as keyof SettingsData;
+            if (current[fieldKey] !== initial[fieldKey]) {
+                changes[fieldKey] = current[fieldKey];
+            }
+        }
+        return changes;
+    };
+
 
   React.useEffect(() => {
     if (isInitialLoad || JSON.stringify(settings) === JSON.stringify(initialSettings)) {
@@ -128,8 +167,14 @@ export default function SettingsPage() {
     }
     
     setSaveStatus('saving');
+    const changedFields = getChangedFields(settings, initialSettings);
+    if(Object.keys(changedFields).length === 0) {
+        setSaveStatus('idle');
+        return;
+    }
+
     debounceTimer.current = setTimeout(() => {
-        handleSave(settings);
+        handleSave(changedFields);
     }, 1000); 
 
     return () => {

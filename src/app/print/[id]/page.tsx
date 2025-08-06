@@ -18,19 +18,21 @@ import { Printer } from 'lucide-react';
 // TYPE DEFINITIONS
 // =================================================================
 
-interface Settings {
+interface SettingsData {
+  id?: number;
   doctor_name?: string;
   professional_id?: string;
   specialty?: string;
+  doctor_gender?: 'male' | 'female' | 'other';
+  clinic_name?: string;
   address?: string;
   phone?: string;
   email?: string;
-  clinic_name?: string;
   logo_url?: string;
   signature_url?: string;
-  doctor_gender?: 'male' | 'female' | 'other';
   layout_id?: number;
 }
+
 
 interface PrescriptionItem {
     medication_details: {
@@ -65,7 +67,7 @@ interface Layout {
 
 interface FullPrescriptionData {
   prescription: Prescription;
-  settings: Settings;
+  settings: SettingsData;
   layout: Layout;
 }
 
@@ -90,7 +92,7 @@ Handlebars.registerHelper('if', function(this: any, conditional: any, options: a
 });
 
 
-const getDoctorTitle = (settings: Settings) => {
+const getDoctorTitle = (settings: SettingsData) => {
     switch (settings.doctor_gender) {
         case 'male': return 'Dr. ';
         case 'female': return 'Dra. ';
@@ -254,17 +256,17 @@ export default function PrintPage() {
 
         if (prescriptionError) throw new Error(`Error al buscar la receta: ${prescriptionError.message}`);
         
-        const { data: settingsData, error: settingsError } = await supabase
-          .from('settings')
-          .select('*')
-          .eq('id', 1)
-          .single();
-        
-        if (settingsError && settingsError.code !== 'PGRST116') {
-             throw new Error(`Error al buscar la configuración: ${settingsError.message}`);
-        }
+        const { data: settingsData, error: settingsError } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+        const { data: doctorData, error: doctorError } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
+        const { data: clinicData, error: clinicError } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
 
-        const layoutId = settingsData?.layout_id || 1;
+        if (settingsError || doctorError || clinicError) {
+             throw new Error(`Error al buscar la configuración.`);
+        }
+        
+        const combinedSettings = { ...settingsData, ...doctorData, ...clinicData };
+
+        const layoutId = combinedSettings?.layout_id || 1;
         const { data: layoutData, error: layoutError } = await supabase
             .from('layouts')
             .select('*')
@@ -275,7 +277,7 @@ export default function PrintPage() {
         
         const fullData = {
           prescription: prescriptionData as Prescription,
-          settings: (settingsData || {}) as Settings,
+          settings: (combinedSettings || {}) as SettingsData,
           layout: layoutData as Layout
         };
 
@@ -375,5 +377,7 @@ export default function PrintPage() {
     </div>
   );
 }
+
+    
 
     
