@@ -47,14 +47,21 @@ import {
 interface Layout {
     id: number;
     name: string;
-    description: string;
-    preview_url: string;
+    preview_url: string; // Mantendremos esto para la tabla principal
     background_url?: string;
+    watermark_url?: string;
     content: any;
+}
+
+interface StorageFile {
+    name: string;
+    url: string;
 }
 
 export default function AdminPage() {
   const [layouts, setLayouts] = useState<Layout[]>([]);
+  const [frames, setFrames] = useState<StorageFile[]>([]);
+  const [watermarks, setWatermarks] = useState<StorageFile[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -66,9 +73,6 @@ export default function AdminPage() {
   const watermarkFormRef = useRef<HTMLFormElement>(null);
   const frameInputRef = useRef<HTMLInputElement>(null);
   const watermarkInputRef = useRef<HTMLInputElement>(null);
-
-  const [selectedLayoutForBg, setSelectedLayoutForBg] = useState<string | undefined>(undefined);
-
 
   const fetchLayouts = async () => {
     setLoading(true);
@@ -82,26 +86,48 @@ export default function AdminPage() {
     }
     setLoading(false);
   };
+  
+  const fetchStorageAssets = async (folder: 'generic_frames' | 'generic_watermarks') => {
+      console.log(`Accediendo a Supabase: LECTURA de la cubeta 'generic_assets' (carpeta: ${folder})`);
+      const { data: fileList, error } = await supabase.storage.from('generic_assets').list(folder, {
+          limit: 100,
+      });
+
+      if (error) {
+          console.error(`Error fetching ${folder}:`, error);
+          return [];
+      }
+      
+      const baseUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/generic_assets`;
+      
+      // Filter out placeholder files like .gitkeep
+      const validFiles = fileList.filter(file => !file.name.startsWith('.'));
+      
+      const assets = validFiles.map(file => ({
+          name: file.name,
+          url: `${baseUrl}/${folder}/${file.name}`
+      }));
+      
+      return assets;
+  };
+
 
   useEffect(() => {
     fetchLayouts();
+    fetchStorageAssets('generic_frames').then(setFrames);
+    fetchStorageAssets('generic_watermarks').then(setWatermarks);
   }, []);
   
   const handleAddLayout = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const name = formData.get('name') as string;
-    const description = formData.get('description') as string;
     const content = formData.get('content') as string;
-    const preview_url = formData.get('preview_url') as string;
+    const background_url = formData.get('frame_url') as string;
+    const watermark_url = formData.get('watermark_url') as string;
 
-    let background_url = undefined;
-    if (selectedLayoutForBg) {
-        const selectedLayout = layouts.find(l => l.id.toString() === selectedLayoutForBg);
-        if(selectedLayout) {
-            background_url = selectedLayout.background_url;
-        }
-    }
+    // Usaremos el marco como preview por simplicidad, o un placeholder si no se selecciona
+    const preview_url = background_url || 'https://placehold.co/400x520.png';
 
     let parsedContent;
     try {
@@ -112,14 +138,14 @@ export default function AdminPage() {
     }
 
     console.log("Accediendo a Supabase: INSERCIÓN en la tabla 'layouts'");
-    const { error } = await supabase.from('layouts').insert({ name, description, content: parsedContent, preview_url, background_url });
+    const { error } = await supabase.from('layouts').insert({ name, content: parsedContent, preview_url, background_url, watermark_url });
+    
     if (error) {
        toast({ title: "Error", description: "No se pudo agregar la plantilla. " + error.message, variant: 'destructive' });
     } else {
        toast({ title: "Éxito", description: "Plantilla agregada correctamente." });
        fetchLayouts();
        addFormRef.current?.reset();
-       setSelectedLayoutForBg(undefined);
        setIsAddDialogOpen(false);
     }
   };
@@ -152,6 +178,7 @@ export default function AdminPage() {
       const filePath = `${folder}/${Date.now()}_${fileName}`;
 
       try {
+          console.log(`Accediendo a Supabase: SUBIDA a 'generic_assets' (ruta: ${filePath})`);
           const { error: uploadError } = await supabase.storage
               .from('generic_assets')
               .upload(filePath, file);
@@ -159,8 +186,13 @@ export default function AdminPage() {
           if (uploadError) throw uploadError;
 
           toast({ title: "Éxito", description: `Archivo subido correctamente a ${folder}.` });
-          if(folder === 'generic_frames') setIsFrameUploadDialogOpen(false);
-          else setIsWatermarkUploadDialogOpen(false);
+          if(folder === 'generic_frames') {
+            setIsFrameUploadDialogOpen(false);
+            fetchStorageAssets('generic_frames').then(setFrames);
+          } else {
+            setIsWatermarkUploadDialogOpen(false);
+            fetchStorageAssets('generic_watermarks').then(setWatermarks);
+          }
 
       } catch (error: any) {
           toast({ title: "Error al subir", description: error.message, variant: 'destructive' });
@@ -174,9 +206,9 @@ export default function AdminPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle>Panel de Administración</CardTitle>
+              <CardTitle>Panel de Administración de Plantillas</CardTitle>
               <CardDescription>
-                Gestión de plantillas, marcos y marcas de agua genéricas.
+                Gestión de plantillas, marcos y marcas de agua.
               </CardDescription>
             </div>
             <div className="flex gap-2">
@@ -193,7 +225,7 @@ export default function AdminPage() {
                             <DialogHeader>
                                 <DialogTitle>Subir Nuevo Marco</DialogTitle>
                                 <DialogDescription>
-                                    El archivo se guardará en la carpeta `generic_frames` de la cubeta pública.
+                                    El archivo se guardará en la carpeta `generic_frames`.
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
@@ -223,7 +255,7 @@ export default function AdminPage() {
                             <DialogHeader>
                                 <DialogTitle>Subir Nueva Marca de Agua</DialogTitle>
                                 <DialogDescription>
-                                     El archivo se guardará en la carpeta `generic_watermarks` de la cubeta pública.
+                                     El archivo se guardará en la carpeta `generic_watermarks`.
                                 </DialogDescription>
                             </DialogHeader>
                              <div className="grid gap-4 py-4">
@@ -258,32 +290,44 @@ export default function AdminPage() {
                             </DialogHeader>
                             <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="name" className="text-right">Nombre</Label>
-                                <Input id="name" name="name" placeholder="Ej. Plantilla Pediátrica" className="col-span-3" required/>
+                                    <Label htmlFor="name" className="text-right">Nombre</Label>
+                                    <Input id="name" name="name" placeholder="Ej. Plantilla Pediátrica" className="col-span-3" required/>
                                 </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="description" className="text-right">Descripción</Label>
-                                <Input id="description" name="description" placeholder="Plantilla para uso en pacientes pediátricos." className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="preview_url" className="text-right">URL de Previa</Label>
-                                <Input id="preview_url" name="preview_url" placeholder="https://placehold.co/400x520.png" className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="background_url_select" className="text-right">Usar Fondo de</Label>
-                                    <Select onValueChange={setSelectedLayoutForBg} value={selectedLayoutForBg}>
-                                        <SelectTrigger className="col-span-3" id="background_url_select">
-                                            <SelectValue placeholder="Seleccionar plantilla para reutilizar su fondo..." />
+                                
+                                 <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="frame_url" className="text-right">Marco</Label>
+                                    <Select name="frame_url">
+                                        <SelectTrigger className="col-span-3" id="frame_url">
+                                            <SelectValue placeholder="Seleccionar un marco..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {layouts.map(l => (
-                                                <SelectItem key={l.id} value={l.id.toString()}>
-                                                    {l.name}
+                                            <SelectItem value="">Sin marco</SelectItem>
+                                            {frames.map(f => (
+                                                <SelectItem key={f.url} value={f.url}>
+                                                    {f.name}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
                                 </div>
+
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="watermark_url" className="text-right">Marca de Agua</Label>
+                                    <Select name="watermark_url">
+                                        <SelectTrigger className="col-span-3" id="watermark_url">
+                                            <SelectValue placeholder="Seleccionar una marca de agua..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="">Sin marca de agua</SelectItem>
+                                            {watermarks.map(w => (
+                                                <SelectItem key={w.url} value={w.url}>
+                                                    {w.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
                                 <div className="grid grid-cols-4 items-start gap-4">
                                 <Label htmlFor="content" className="text-right pt-2">Contenido JSON</Label>
                                 <Textarea id="content" name="content" placeholder='{ "version": 1, "elements": [] }' className="col-span-3 font-mono" rows={15} required/>
@@ -306,7 +350,6 @@ export default function AdminPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nombre</TableHead>
-                <TableHead>Descripción</TableHead>
                 <TableHead>Previsualización</TableHead>
                 <TableHead>
                   <span className="sr-only">Acciones</span>
@@ -316,17 +359,16 @@ export default function AdminPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center">Cargando...</TableCell>
+                  <TableCell colSpan={3} className="text-center">Cargando...</TableCell>
                 </TableRow>
               ) : layouts.length === 0 ? (
                   <TableRow>
-                      <TableCell colSpan={4} className="text-center">No se encontraron plantillas.</TableCell>
+                      <TableCell colSpan={3} className="text-center">No se encontraron plantillas.</TableCell>
                   </TableRow>
               ) : (
                   layouts.map((l) => (
                     <TableRow key={l.id}>
                       <TableCell className="font-medium">{l.name}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{l.description}</TableCell>
                        <TableCell>
                          <Image src={l.preview_url || 'https://placehold.co/100x130.png'} alt={l.name} width={50} height={65} className="rounded-sm border" />
                        </TableCell>
@@ -346,3 +388,5 @@ export default function AdminPage() {
     </>
   );
 }
+
+    
