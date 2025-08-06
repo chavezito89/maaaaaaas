@@ -224,6 +224,7 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
         filter: layout.background_url ? colorFilter : 'none',
+        ['--accent-color' as any]: settings.frame_color || BASE_FRAME_COLOR,
     };
 
     return (
