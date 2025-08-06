@@ -25,6 +25,7 @@ interface LayoutAsset {
   id: number;
   name: string;
   preview_url: string;
+  background_url?: string | null;
 }
 
 interface Settings {
@@ -59,7 +60,6 @@ export default function LayoutEditorPage() {
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
 
-  // Hook para colorear la imagen
   const colorFilter = useColorizeImage(selectedFrameColor, BASE_FRAME_COLOR);
 
   const fetchAssetsAndSettings = async () => {
@@ -67,7 +67,7 @@ export default function LayoutEditorPage() {
     try {
       const { data: layoutsData, error: layoutsError } = await supabase
         .from("layouts")
-        .select("id, name, preview_url");
+        .select("id, name, preview_url, background_url");
 
       if (layoutsError) throw layoutsError;
       setLayouts(layoutsData || []);
@@ -77,8 +77,11 @@ export default function LayoutEditorPage() {
         .select("id, layout_id, frame_color") 
         .eq("id", 1)
         .maybeSingle();
-
-      if (settingsError) throw settingsError;
+        
+      if (settingsError) {
+        // If RLS is enabled and no policy, it might return an empty error object
+        if (JSON.stringify(settingsError) !== '{}') throw settingsError;
+      }
       
       if (settingsData) {
         setSettings(settingsData);
@@ -87,7 +90,6 @@ export default function LayoutEditorPage() {
             setSelectedFrameColor(settingsData.frame_color);
         }
       } else {
-        // Si no hay settings, inicializamos un objeto vacío
         setSettings({ id: 1 });
       }
 
@@ -180,7 +182,7 @@ export default function LayoutEditorPage() {
                     <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
                         {layouts.map((layout) => {
                             const isSelected = selectedLayoutId === layout.id;
-                            const hasFrame = layout.preview_url?.includes('supabase');
+                            const hasFrame = !!layout.background_url;
                             const imageUrl = layout.preview_url || 'https://placehold.co/400x520.png';
                             
                             return (
