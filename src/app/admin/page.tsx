@@ -64,6 +64,7 @@ export default function AdminPage() {
 
   const fetchLayouts = async () => {
     setLoading(true);
+    console.log("Accediendo a Supabase: LECTURA de la tabla 'layouts'");
     const { data, error } = await supabase.from("layouts").select("*").order('name');
     if (error) {
       console.error("Error fetching layouts:", error);
@@ -102,6 +103,7 @@ export default function AdminPage() {
         return;
     }
 
+    console.log("Accediendo a Supabase: INSERCIÓN en la tabla 'layouts'");
     const { error } = await supabase.from('layouts').insert({ name, description, content: parsedContent, preview_url, background_url });
     if (error) {
        toast({ title: "Error", description: "No se pudo agregar la plantilla. " + error.message, variant: 'destructive' });
@@ -118,6 +120,7 @@ export default function AdminPage() {
     if (!window.confirm("¿Estás seguro de que quieres eliminar esta plantilla? Esta acción no se puede deshacer.")) {
         return;
     }
+    console.log(`Accediendo a Supabase: ELIMINACIÓN en la tabla 'layouts' (id: ${layoutId})`);
     const { error } = await supabase.from('layouts').delete().eq('id', layoutId);
     if (error) {
         toast({ title: "Error", description: "No se pudo eliminar la plantilla. " + error.message, variant: 'destructive' });
