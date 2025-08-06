@@ -1,75 +1,61 @@
+import { useMemo } from 'react';
 
-import { useState, useEffect } from 'react';
+// Helper function to convert hex to HSL
+const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex[1] + hex[2], 16);
+    g = parseInt(hex[3] + hex[4], 16);
+    b = parseInt(hex[5] + hex[6], 16);
+  }
+  r /= 255; g /= 255; b /= 255;
 
-export function useColorizeImage(imageUrl: string | null, color: string): string {
-  const [colorizedUrl, setColorizedUrl] = useState(imageUrl || '');
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
 
-  useEffect(() => {
-    if (!imageUrl || !color || !imageUrl.startsWith('http')) {
-      if(imageUrl) setColorizedUrl(imageUrl);
-      return;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+};
+
+
+export function useColorizeImage(targetColorHex: string, baseColorHex: string): string {
+  const filterValue = useMemo(() => {
+    if (!targetColorHex || !baseColorHex) {
+      return 'none';
     }
 
-    let isCancelled = false;
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return;
+    // Convert base and target colors from HEX to HSL
+    const baseHsl = hexToHsl(baseColorHex);
+    const targetHsl = hexToHsl(targetColorHex);
 
-    const img = new Image();
-    img.crossOrigin = 'Anonymous'; 
+    // Calculate the difference in hue
+    const hueDiff = targetHsl.h - baseHsl.h;
 
-    img.onload = () => {
-      if (isCancelled) return;
+    // Calculate the saturation and brightness multipliers
+    // Add a small epsilon to avoid division by zero
+    const saturationMultiplier = targetHsl.s / (baseHsl.s + 0.0001);
+    const brightnessMultiplier = targetHsl.l / (baseHsl.l + 0.0001);
 
-      canvas.width = img.width;
-      canvas.height = img.height;
+    // Construct the CSS filter string
+    // We use sepia(1) to make the image monochrome based on its existing tones
+    // then apply the hue-rotate, saturation, and brightness adjustments.
+    return `sepia(1) hue-rotate(${hueDiff}deg) saturate(${saturationMultiplier * 100}%) brightness(${brightnessMultiplier * 100}%)`;
 
-      // 1. Draw original image
-      ctx.drawImage(img, 0, 0);
-      
-      // 2. Convert to grayscale
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const data = imageData.data;
-      for (let i = 0; i < data.length; i += 4) {
-        const avg = (data[i] + data[i + 1] + data[i + 2]) / 3;
-        data[i] = avg; // red
-        data[i + 1] = avg; // green
-        data[i + 2] = avg; // blue
-      }
-      ctx.putImageData(imageData, 0, 0);
-      
-      // 3. Apply color tint
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }, [targetColorHex, baseColorHex]);
 
-      // 4. Boost brightness/contrast by layering the original grayscale image
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.2; // Adjust for intensity
-      ctx.drawImage(canvas, 0, 0);
-      ctx.globalAlpha = 1.0;
-
-      // Reset composite operation
-      ctx.globalCompositeOperation = 'source-over';
-      
-      if (!isCancelled) {
-        setColorizedUrl(canvas.toDataURL());
-      }
-    };
-    
-    img.onerror = () => {
-        // If there's a CORS issue or other error, just use the original URL
-        if (!isCancelled) {
-            setColorizedUrl(imageUrl);
-        }
-    }
-
-    img.src = imageUrl;
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [imageUrl, color]);
-
-  return colorizedUrl;
+  return filterValue;
 }

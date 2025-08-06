@@ -40,14 +40,13 @@ export default function LayoutEditorPage() {
   const [settings, setSettings] = React.useState<Settings | null>(null);
   
   const [selectedLayoutId, setSelectedLayoutId] = React.useState<number | null>(null);
-  const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>("#5DADE2");
+  const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>("#0da9f7");
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
 
   // Hook para colorear la imagen
-  const selectedLayout = layouts.find(l => l.id === selectedLayoutId);
-  const colorizedPreviewUrl = useColorizeImage(selectedLayout?.preview_url || null, selectedFrameColor);
+  const colorFilter = useColorizeImage(selectedFrameColor, '#0da9f7');
 
   const fetchAssetsAndSettings = async () => {
     setLoading(true);
@@ -101,7 +100,7 @@ export default function LayoutEditorPage() {
       try {
         const { error } = await supabase
             .from('settings')
-            .upsert({ id: 1, ...updates }, { onConflict: 'id' });
+            .upsert({ id: 1, ...settings }, { onConflict: 'id' });
         
         if (error) {
              throw error;
@@ -168,7 +167,7 @@ export default function LayoutEditorPage() {
                     <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
                         {layouts.map((layout) => {
                             const isSelected = selectedLayoutId === layout.id;
-                            const imageUrl = isSelected ? colorizedPreviewUrl : (layout.preview_url || 'https://placehold.co/400x520.png');
+                            const imageUrl = layout.preview_url || 'https://placehold.co/400x520.png';
                             return (
                                 <div key={layout.id} className="flex flex-col gap-2">
                                     <div
@@ -186,6 +185,7 @@ export default function LayoutEditorPage() {
                                             height={258}
                                             className="object-cover w-full h-full"
                                             unoptimized
+                                            style={isSelected ? { filter: colorFilter } : {}}
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">

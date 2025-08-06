@@ -14,7 +14,6 @@ import Handlebars from 'handlebars';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Printer } from 'lucide-react';
-import { useColorizeImage } from '@/hooks/use-colorize-image';
 
 // =================================================================
 // TYPE DEFINITIONS
@@ -112,7 +111,6 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
 }>(( { data, items, pageNumber, totalPages }, ref) => {
 
     const { prescription, settings, layout } = data;
-    const colorizedBackgroundUrl = useColorizeImage(layout.background_url || null, settings.frame_color || '#5DADE2');
     
     const renderContext = {
         prescription,
@@ -217,7 +215,7 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         overflow: 'hidden',
         color: 'black',
         margin: '0 auto',
-        backgroundImage: colorizedBackgroundUrl ? `url(${colorizedBackgroundUrl})` : 'none',
+        backgroundImage: layout.background_url ? `url(${layout.background_url})` : 'none',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
