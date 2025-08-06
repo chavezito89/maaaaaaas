@@ -14,6 +14,7 @@ import Handlebars from 'handlebars';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Printer } from 'lucide-react';
+import { useColorizeImage } from '@/hooks/use-colorize-image';
 
 // =================================================================
 // TYPE DEFINITIONS
@@ -32,6 +33,7 @@ interface SettingsData {
   logo_url?: string;
   signature_url?: string;
   layout_id?: number;
+  frame_color?: string;
 }
 
 
@@ -110,7 +112,8 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
 }>(( { data, items, pageNumber, totalPages }, ref) => {
 
     const { prescription, settings, layout } = data;
-    const layoutContent = layout.content;
+    const colorizedBackgroundUrl = useColorizeImage(layout.background_url || null, settings.frame_color || '#5DADE2');
+    
     const renderContext = {
         prescription,
         settings: { ...settings, doctor_title: getDoctorTitle(settings) },
@@ -168,12 +171,14 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
                 return <div key={key} style={style}></div>;
 
             case 'medications':
+                 const itemsPerPage = data.layout?.content?.itemsPerPage || 6;
                 return (
                     <div key={key} style={style}>
                         {items.map((item, medIndex) => {
+                             const globalIndex = (pageNumber - 1) * itemsPerPage + medIndex + 1;
                             const itemContext = {
                                 med: item.medication_details,
-                                index: (pageNumber - 1) * 6 + medIndex + 1, // Global index
+                                index: globalIndex,
                                 ...renderContext
                             };
                             return (
@@ -205,14 +210,14 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     
     const pageStyle: React.CSSProperties = {
         position: 'relative',
-        fontFamily: layoutContent.fontFamily || 'sans-serif',
-        backgroundColor: layoutContent.backgroundColor || 'white',
-        width: `${layoutContent.width}px` || '816px',
-        height: `${layoutContent.height}px` || '1056px',
+        fontFamily: layout.content.fontFamily || 'sans-serif',
+        backgroundColor: layout.content.backgroundColor || 'white',
+        width: `${layout.content.width}px` || '816px',
+        height: `${layout.content.height}px` || '1056px',
         overflow: 'hidden',
         color: 'black',
         margin: '0 auto',
-        backgroundImage: layout.background_url ? `url(${layout.background_url})` : 'none',
+        backgroundImage: colorizedBackgroundUrl ? `url(${colorizedBackgroundUrl})` : 'none',
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
@@ -221,7 +226,9 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     return (
         <div ref={ref} style={pageStyle}>
            {layout.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${layout.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
-            {layoutContent.elements.map(renderElement)}
+            <div style={{ position: 'relative', zIndex: 1 }}>
+                {layout.content.elements.map(renderElement)}
+            </div>
         </div>
     );
 });
@@ -267,7 +274,7 @@ export default function PrintPage() {
         
         const combinedSettings = { ...settingsData, ...doctorData, ...clinicData };
 
-        const layoutId = combinedSettings?.layout_id || 1;
+        const layoutId = combinedSettings?.layout_id || 1; // Fallback to 1 if not set
         const { data: layoutData, error: layoutError } = await supabase
             .from('layouts')
             .select('*')
@@ -290,6 +297,7 @@ export default function PrintPage() {
         for (let i = 0; i < allItems.length; i += itemsPerPage) {
             pages.push(allItems.slice(i, i + itemsPerPage));
         }
+        if(pages.length === 0) pages.push([]); // Ensure at least one page for prescriptions with no meds
         setPaginatedItems(pages);
 
       } catch (err: any) {
@@ -325,6 +333,12 @@ export default function PrintPage() {
             const dataUrl = await toPng(pageElement, { 
                 cacheBust: true, 
                 pixelRatio: 2,
+                // Make sure we're getting images from other origins
+                fetchRequestInit: {
+                    headers: {
+                        'Access-Control-Allow-Origin': '*'
+                    }
+                }
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
           }
@@ -378,7 +392,3 @@ export default function PrintPage() {
     </div>
   );
 }
-
-    
-
-    
