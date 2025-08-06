@@ -1,7 +1,7 @@
 
 "use client";
 
-import { PlusCircle, Upload, Trash2 } from "lucide-react";
+import { PlusCircle, Upload, Trash2, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -47,9 +47,9 @@ import {
 interface Layout {
     id: number;
     name: string;
-    preview_url: string; // Mantendremos esto para la tabla principal
-    background_url?: string;
-    watermark_url?: string;
+    preview_url: string; 
+    background_url?: string | null;
+    watermark_url?: string | null;
     content: any;
 }
 
@@ -65,10 +65,13 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [editingLayout, setEditingLayout] = useState<Layout | null>(null);
   const [isFrameUploadDialogOpen, setIsFrameUploadDialogOpen] = useState(false);
   const [isWatermarkUploadDialogOpen, setIsWatermarkUploadDialogOpen] = useState(false);
 
   const addFormRef = useRef<HTMLFormElement>(null);
+  const editFormRef = useRef<HTMLFormElement>(null);
   const frameFormRef = useRef<HTMLFormElement>(null);
   const watermarkFormRef = useRef<HTMLFormElement>(null);
   const frameInputRef = useRef<HTMLInputElement>(null);
@@ -127,8 +130,6 @@ export default function AdminPage() {
     const background_url = frameValue === 'none' ? undefined : frameValue;
     const watermark_url = watermarkValue === 'none' ? undefined : watermarkValue;
 
-
-    // Usaremos el marco como preview por simplicidad, o un placeholder si no se selecciona
     const preview_url = background_url || 'https://placehold.co/400x520.png';
 
     let parsedContent;
@@ -151,6 +152,49 @@ export default function AdminPage() {
     }
   };
   
+  const handleEditLayoutClick = (layout: Layout) => {
+    setEditingLayout(layout);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdateLayout = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!editingLayout) return;
+
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    const content = formData.get('content') as string;
+    const frameValue = formData.get('frame_url') as string;
+    const watermarkValue = formData.get('watermark_url') as string;
+    
+    const background_url = frameValue === 'none' ? null : frameValue;
+    const watermark_url = watermarkValue === 'none' ? null : watermarkValue;
+
+    const preview_url = background_url || 'https://placehold.co/400x520.png';
+
+    let parsedContent;
+    try {
+        parsedContent = JSON.parse(content);
+    } catch(e) {
+        toast({ title: "Error de Formato", description: "El contenido del JSON no es válido.", variant: 'destructive' });
+        return;
+    }
+
+    const { error } = await supabase
+        .from('layouts')
+        .update({ name, content: parsedContent, preview_url, background_url, watermark_url })
+        .eq('id', editingLayout.id);
+        
+    if (error) {
+       toast({ title: "Error", description: "No se pudo actualizar la plantilla. " + error.message, variant: 'destructive' });
+    } else {
+       toast({ title: "Éxito", description: "Plantilla actualizada correctamente." });
+       fetchLayouts();
+       setIsEditDialogOpen(false);
+       setEditingLayout(null);
+    }
+  };
+
   const handleDeleteLayout = async (layoutId: number) => {
     if (!window.confirm("¿Estás seguro de que quieres eliminar esta plantilla? Esta acción no se puede deshacer.")) {
         return;
@@ -211,7 +255,6 @@ export default function AdminPage() {
               </CardDescription>
             </div>
             <div className="flex gap-2">
-                {/* Botón para subir Marcos */}
                 <Dialog open={isFrameUploadDialogOpen} onOpenChange={setIsFrameUploadDialogOpen}>
                     <DialogTrigger asChild>
                         <Button size="sm" variant="outline" className="gap-1">
@@ -241,7 +284,6 @@ export default function AdminPage() {
                     </DialogContent>
                 </Dialog>
 
-                {/* Botón para subir Marcas de Agua */}
                  <Dialog open={isWatermarkUploadDialogOpen} onOpenChange={setIsWatermarkUploadDialogOpen}>
                     <DialogTrigger asChild>
                         <Button size="sm" variant="outline" className="gap-1">
@@ -260,7 +302,7 @@ export default function AdminPage() {
                              <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="watermark-file" className="text-right">Archivo</Label>
-                                    <Input id="watermark-file" name="watermark-file" type="file" accept="image/png, image/svg+xml" className="col-span-3" ref={watermarkInputRef} required/>
+                                    <Input id="watermark-file" name="watermark-file" type="file" accept="image/png, image/jpeg, image/svg+xml" className="col-span-3" ref={watermarkInputRef} required/>
                                 </div>
                             </div>
                             <DialogFooter>
@@ -271,7 +313,6 @@ export default function AdminPage() {
                     </DialogContent>
                 </Dialog>
 
-                {/* Botón para agregar Plantilla */}
                 <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                     <DialogTrigger asChild>
                         <Button size="sm" className="gap-1">
@@ -371,7 +412,11 @@ export default function AdminPage() {
                        <TableCell>
                          <Image src={l.preview_url || 'https://placehold.co/100x130.png'} alt={l.name} width={50} height={65} className="rounded-sm border" />
                        </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right space-x-2">
+                        <Button variant="outline" size="sm" onClick={() => handleEditLayoutClick(l)}>
+                            <Edit className="h-4 w-4 mr-2"/>
+                            Editar
+                        </Button>
                         <Button variant="destructive" size="sm" onClick={() => handleDeleteLayout(l.id)}>
                           <Trash2 className="h-4 w-4 mr-2"/>
                           Eliminar
@@ -384,6 +429,73 @@ export default function AdminPage() {
           </Table>
         </CardContent>
       </Card>
+      
+      {editingLayout && (
+        <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+          <DialogContent className="sm:max-w-[625px]">
+            <form onSubmit={handleUpdateLayout} ref={editFormRef}>
+              <DialogHeader>
+                <DialogTitle>Editar Plantilla</DialogTitle>
+                <DialogDescription>
+                  Actualiza la información de la plantilla.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name-edit" className="text-right">Nombre</Label>
+                      <Input id="name-edit" name="name" defaultValue={editingLayout.name} className="col-span-3" required/>
+                  </div>
+                  
+                  <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="frame_url-edit" className="text-right">Marco</Label>
+                      <Select name="frame_url" defaultValue={editingLayout.background_url || 'none'}>
+                          <SelectTrigger className="col-span-3" id="frame_url-edit">
+                              <SelectValue placeholder="Seleccionar un marco..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="none">Sin marco</SelectItem>
+                              {frames.map(f => (
+                                  <SelectItem key={f.url} value={f.url}>
+                                      {f.name}
+                                  </SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                  </div>
+
+                  <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="watermark_url-edit" className="text-right">Marca de Agua</Label>
+                      <Select name="watermark_url" defaultValue={editingLayout.watermark_url || 'none'}>
+                          <SelectTrigger className="col-span-3" id="watermark_url-edit">
+                              <SelectValue placeholder="Seleccionar una marca de agua..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="none">Sin marca de agua</SelectItem>
+                              {watermarks.map(w => (
+                                  <SelectItem key={w.url} value={w.url}>
+                                      {w.name}
+                                  </SelectItem>
+                              ))}
+                          </SelectContent>
+                      </Select>
+                  </div>
+
+                  <div className="grid grid-cols-4 items-start gap-4">
+                  <Label htmlFor="content-edit" className="text-right pt-2">Contenido JSON</Label>
+                  <Textarea id="content-edit" name="content" defaultValue={JSON.stringify(editingLayout.content, null, 2)} className="col-span-3 font-mono" rows={15} required/>
+                  </div>
+              </div>
+              <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancelar</Button>
+                  <Button type="submit">Guardar Cambios</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
+
     </>
   );
 }
+
+    
