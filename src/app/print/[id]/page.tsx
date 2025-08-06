@@ -5,7 +5,8 @@
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
-import { format, es } from 'date-fns';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 import jsPDF from 'jspdf';
 import { toPng } from 'html-to-image';
 import Handlebars from 'handlebars';
