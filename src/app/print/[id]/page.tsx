@@ -103,6 +103,41 @@ const getDoctorTitle = (settings: SettingsData) => {
     }
 };
 
+const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
+  let r = 0, g = 0, b = 0;
+  if (hex.length === 4) {
+    r = parseInt(hex[1] + hex[1], 16);
+    g = parseInt(hex[2] + hex[2], 16);
+    b = parseInt(hex[3] + hex[3], 16);
+  } else if (hex.length === 7) {
+    r = parseInt(hex[1] + hex[2], 16);
+    g = parseInt(hex[3] + hex[4], 16);
+    b = parseInt(hex[5] + hex[6], 16);
+  }
+  
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0, l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+      case g: h = (b - r) / d + 2; break;
+      case b: h = (r - g) / d + 4; break;
+    }
+    h /= 6;
+  }
+  return { h: h * 360, s: s * 100, l: l * 100 };
+};
+
+const adjustHslColor = (hex: string, lAdjust: number) => {
+    const hsl = hexToHsl(hex);
+    const newL = Math.max(0, Math.min(100, hsl.l + lAdjust));
+    return `hsl(${hsl.h}, ${hsl.s}%, ${newL}%)`;
+}
+
 
 const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, { 
     data: FullPrescriptionData, 
@@ -133,14 +168,12 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     const processAndStyleHtml = (html: string) => {
         if (typeof document === 'undefined') return html; // Don't run on server
         
-        // Create a temporary element to parse the HTML string
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = html;
 
-        // Find all <strong> tags and apply the accent color
         const strongTags = tempDiv.getElementsByTagName('strong');
         for (let i = 0; i < strongTags.length; i++) {
-            strongTags[i].style.color = accentColor;
+            strongTags[i].style.color = adjustHslColor(accentColor, -15);
         }
 
         return tempDiv.innerHTML;
@@ -166,12 +199,11 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
             content = element.content || '';
         }
 
-        // Handle dynamic styles like display
         if (style.display && typeof style.display === 'string' && style.display.includes('{{')) {
             try {
                 style.display = getTemplate(style.display)(renderContext) as any;
             } catch (e) {
-                style.display = 'block'; // fallback
+                style.display = 'block';
             }
         }
         
