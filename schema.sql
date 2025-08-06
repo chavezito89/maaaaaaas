@@ -2,7 +2,6 @@
 -- CREACIÓN DE SUB-CARPETAS EN LAS CUBETAS
 -- =================================================================
 -- Se inserta un archivo vacío (.gitkeep) para forzar la creación de la carpeta.
--- Asegúrate de que las cubetas 'generic_assets' y 'private_assets' ya existan.
 
 INSERT INTO storage.objects (bucket_id, name, owner, metadata)
 VALUES
