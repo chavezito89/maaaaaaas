@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, XCircle, Palette } from "lucide-react";
+import { CheckCircle, XCircle, Palette, Check } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 
 interface LayoutAsset {
   id: number;
@@ -34,19 +33,34 @@ interface Settings {
   frame_color?: string | null;
 }
 
+const PREDEFINED_COLORS = [
+  "#0da9f7", // Default Blue
+  "#1abc9c", // Teal
+  "#2ecc71", // Green
+  "#9b59b6", // Purple
+  "#e74c3c", // Red
+  "#f39c12", // Orange
+  "#e91e63", // Pink
+  "#7f8c8d", // Gray
+  "#3f51b5", // Indigo
+  "#f1c40f", // Yellow
+];
+
+const BASE_FRAME_COLOR = "#0da9f7";
+
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [layouts, setLayouts] = React.useState<LayoutAsset[]>([]);
   const [settings, setSettings] = React.useState<Settings | null>(null);
   
   const [selectedLayoutId, setSelectedLayoutId] = React.useState<number | null>(null);
-  const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>("#0da9f7");
+  const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>(PREDEFINED_COLORS[0]);
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
 
   // Hook para colorear la imagen
-  const colorFilter = useColorizeImage(selectedFrameColor, '#0da9f7');
+  const colorFilter = useColorizeImage(selectedFrameColor, BASE_FRAME_COLOR);
 
   const fetchAssetsAndSettings = async () => {
     setLoading(true);
@@ -98,19 +112,19 @@ export default function LayoutEditorPage() {
       setIsSaving(true);
       
       try {
-        const { error } = await supabase
+        const { data, error } = await supabase
             .from('settings')
-            .upsert({ id: 1, ...settings }, { onConflict: 'id' });
+            .upsert({ id: 1, ...(settings || {}), ...updates }, { onConflict: 'id' })
+            .select()
+            .single();
+
+        if (error) throw error;
         
-        if (error) {
-             throw error;
-        } 
-        
+        setSettings(data);
         toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-         // Re-fetch to revert optimistic UI updates on error
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
@@ -123,8 +137,7 @@ export default function LayoutEditorPage() {
     handleSaveSetting({ layout_id: layoutId, frame_color: layoutId ? selectedFrameColor : null });
   };
   
-  const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newColor = e.target.value;
+  const handleColorChange = (newColor: string) => {
     setSelectedFrameColor(newColor);
     if(selectedLayoutId){
         handleSaveSetting({ frame_color: newColor });
@@ -155,8 +168,8 @@ export default function LayoutEditorPage() {
             </CardHeader>
             <CardContent>
                 {loading ? (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.29] w-full" />)}
+                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {[...Array(5)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.29] w-full" />)}
                     </div>
                 ) : layouts.length === 0 ? (
                     <div className="text-center py-12 border-2 border-dashed rounded-lg">
@@ -164,16 +177,18 @@ export default function LayoutEditorPage() {
                         <p className="text-sm text-muted-foreground mt-2">Un administrador necesita crear plantillas desde la página de Admin.</p>
                     </div>
                 ) : (
-                    <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+                    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
                         {layouts.map((layout) => {
                             const isSelected = selectedLayoutId === layout.id;
+                            const hasFrame = layout.preview_url?.includes('supabase');
                             const imageUrl = layout.preview_url || 'https://placehold.co/400x520.png';
+                            
                             return (
                                 <div key={layout.id} className="flex flex-col gap-2">
                                     <div
                                         className={cn(
                                             "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
-                                            'aspect-[1/1.29]', // Aspect ratio for letter size
+                                            'aspect-[1/1.29]',
                                             isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
                                         )}
                                         onClick={() => onSelectLayout(layout)}
@@ -185,7 +200,7 @@ export default function LayoutEditorPage() {
                                             height={258}
                                             className="object-cover w-full h-full"
                                             unoptimized
-                                            style={isSelected ? { filter: colorFilter } : {}}
+                                            style={(isSelected && hasFrame) ? { filter: colorFilter } : {}}
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
@@ -196,18 +211,33 @@ export default function LayoutEditorPage() {
                                             {layout.name}
                                         </div>
                                     </div>
-                                    {isSelected && layout.preview_url?.includes('supabase') && (
-                                        <div className="relative flex items-center gap-2 justify-center p-2 border rounded-md bg-muted/50">
-                                            <Palette className="h-4 w-4 text-muted-foreground" />
-                                            <Label htmlFor="color-picker" className="text-sm">Color del Marco</Label>
-                                            <Input 
-                                                id="color-picker"
-                                                type="color" 
-                                                value={selectedFrameColor}
-                                                onChange={handleColorChange}
-                                                className="h-8 w-10 p-1"
-                                            />
-                                        </div>
+                                    {isSelected && hasFrame && (
+                                      <div className="p-2 border rounded-md bg-muted/50">
+                                          <div className="flex items-center gap-2 mb-2">
+                                              <Palette className="h-4 w-4 text-muted-foreground" />
+                                              <Label className="text-sm">Color del Marco</Label>
+                                          </div>
+                                          <div className="grid grid-cols-5 gap-2">
+                                              {PREDEFINED_COLORS.map(color => {
+                                                  const isColorSelected = selectedFrameColor === color;
+                                                  return (
+                                                      <button
+                                                          key={color}
+                                                          type="button"
+                                                          aria-label={`Color ${color}`}
+                                                          className={cn(
+                                                              "w-full aspect-square rounded-md border-2 transition-all flex items-center justify-center",
+                                                              isColorSelected ? "border-primary ring-2 ring-primary/50" : "border-gray-200"
+                                                          )}
+                                                          style={{ backgroundColor: color }}
+                                                          onClick={() => handleColorChange(color)}
+                                                      >
+                                                          {isColorSelected && <Check className="h-4 w-4 text-white mix-blend-difference" />}
+                                                      </button>
+                                                  )
+                                              })}
+                                          </div>
+                                      </div>
                                     )}
                                 </div>
                             )
