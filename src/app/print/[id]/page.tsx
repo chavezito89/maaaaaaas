@@ -14,10 +14,12 @@ import Handlebars from 'handlebars';
 import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Printer } from 'lucide-react';
+import { useColorizeImage } from '@/hooks/use-colorize-image';
 
 // =================================================================
 // TYPE DEFINITIONS
 // =================================================================
+const BASE_FRAME_COLOR = "#0da9f7";
 
 interface SettingsData {
   id?: number;
@@ -111,6 +113,8 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
 }>(( { data, items, pageNumber, totalPages }, ref) => {
 
     const { prescription, settings, layout } = data;
+    const colorFilter = useColorizeImage(settings.frame_color || BASE_FRAME_COLOR, BASE_FRAME_COLOR);
+
     
     const renderContext = {
         prescription,
@@ -219,6 +223,7 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
+        filter: layout.background_url ? colorFilter : 'none',
     };
 
     return (
