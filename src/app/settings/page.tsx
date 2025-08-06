@@ -84,11 +84,12 @@ export default function SettingsPage() {
   }, [toast]);
   
   
-  const handleSave = React.useCallback(async (updatedSettings: Settings) => {
+  const handleSave = React.useCallback(async (updatedSettings: Partial<Settings>) => {
     setSaveStatus('saving');
     try {
       const finalSettings = {
-        ...updatedSettings,
+        ...settings, // use current state
+        ...updatedSettings, // apply new updates
         id: 1, 
       };
       
@@ -115,7 +116,7 @@ export default function SettingsPage() {
     } finally {
         setTimeout(() => setSaveStatus('idle'), 2000); // Reset status after 2 seconds
     }
-  }, [toast]);
+  }, [toast, settings]);
   
 
   React.useEffect(() => {
@@ -156,8 +157,9 @@ export default function SettingsPage() {
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
     
+    // Using private assets bucket now
     const { error } = await supabase.storage
-      .from("assets")
+      .from("private_assets")
       .upload(filePath, file, {
         cacheControl: "3600",
         upsert: true,
@@ -168,7 +170,7 @@ export default function SettingsPage() {
     }
 
     const { data: publicUrlData } = supabase.storage
-      .from("assets")
+      .from("private_assets")
       .getPublicUrl(filePath);
 
     return publicUrlData.publicUrl;
@@ -180,11 +182,14 @@ export default function SettingsPage() {
         const response = await fetch(signatureImage);
         const blob = await response.blob();
         const file = new File([blob], 'signature.png', { type: 'image/png' });
-        const signature_url = await uploadFile(file, 'signatures');
-        
-        await handleSave({ ...settings, signature_url });
-        sigCanvas.current.clear();
-        toast({ title: "Éxito", description: "Firma guardada correctamente."});
+        try {
+            const signature_url = await uploadFile(file, 'doctor_signatures');
+            await handleSave({ signature_url });
+            sigCanvas.current.clear();
+            toast({ title: "Éxito", description: "Firma guardada correctamente."});
+        } catch(e: any) {
+             toast({ title: "Error", description: e.message, variant: 'destructive'});
+        }
     } else {
         toast({ title: "Atención", description: "El recuadro de la firma está vacío.", variant: 'destructive'});
     }
@@ -193,10 +198,14 @@ export default function SettingsPage() {
   const handleLogoSave = async () => {
     if (logoInputRef.current?.files?.[0]) {
         const logoFile = logoInputRef.current.files[0];
-        const logo_url = await uploadFile(logoFile, 'logos');
-        await handleSave({ ...settings, logo_url });
-        if(logoInputRef.current) logoInputRef.current.value = '';
-        toast({ title: "Éxito", description: "Logo guardado correctamente."});
+        try {
+            const logo_url = await uploadFile(logoFile, 'clinic_logos');
+            await handleSave({ logo_url });
+            if(logoInputRef.current) logoInputRef.current.value = '';
+            toast({ title: "Éxito", description: "Logo guardado correctamente."});
+        } catch (e: any) {
+            toast({ title: "Error", description: e.message, variant: 'destructive'});
+        }
     } else {
         toast({ title: "Atención", description: "No se ha seleccionado ningún archivo para el logo.", variant: 'destructive'});
     }
