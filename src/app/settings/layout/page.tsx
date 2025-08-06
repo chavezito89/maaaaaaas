@@ -73,6 +73,9 @@ export default function LayoutEditorPage() {
         if (settingsData.frame_color) {
             setSelectedFrameColor(settingsData.frame_color);
         }
+      } else {
+        // Si no hay settings, inicializamos un objeto vacío
+        setSettings({ id: 1 });
       }
 
     } catch (error: any) {
