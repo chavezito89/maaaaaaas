@@ -76,7 +76,6 @@ export default function AdminPage() {
 
   const fetchLayouts = async () => {
     setLoading(true);
-    console.log("Accediendo a Supabase: LECTURA de la tabla 'layouts'");
     const { data, error } = await supabase.from("layouts").select("*").order('name');
     if (error) {
       console.error("Error fetching layouts:", error);
@@ -88,7 +87,6 @@ export default function AdminPage() {
   };
   
   const fetchStorageAssets = async (folder: 'generic_frames' | 'generic_watermarks') => {
-      console.log(`Accediendo a Supabase: LECTURA de la cubeta 'generic_assets' (carpeta: ${folder})`);
       const { data: fileList, error } = await supabase.storage.from('generic_assets').list(folder, {
           limit: 100,
       });
@@ -123,8 +121,12 @@ export default function AdminPage() {
     const formData = new FormData(event.currentTarget);
     const name = formData.get('name') as string;
     const content = formData.get('content') as string;
-    const background_url = formData.get('frame_url') as string;
-    const watermark_url = formData.get('watermark_url') as string;
+    const frameValue = formData.get('frame_url') as string;
+    const watermarkValue = formData.get('watermark_url') as string;
+
+    const background_url = frameValue === 'none' ? undefined : frameValue;
+    const watermark_url = watermarkValue === 'none' ? undefined : watermarkValue;
+
 
     // Usaremos el marco como preview por simplicidad, o un placeholder si no se selecciona
     const preview_url = background_url || 'https://placehold.co/400x520.png';
@@ -137,7 +139,6 @@ export default function AdminPage() {
         return;
     }
 
-    console.log("Accediendo a Supabase: INSERCIÓN en la tabla 'layouts'");
     const { error } = await supabase.from('layouts').insert({ name, content: parsedContent, preview_url, background_url, watermark_url });
     
     if (error) {
@@ -154,7 +155,6 @@ export default function AdminPage() {
     if (!window.confirm("¿Estás seguro de que quieres eliminar esta plantilla? Esta acción no se puede deshacer.")) {
         return;
     }
-    console.log(`Accediendo a Supabase: ELIMINACIÓN en la tabla 'layouts' (id: ${layoutId})`);
     const { error } = await supabase.from('layouts').delete().eq('id', layoutId);
     if (error) {
         toast({ title: "Error", description: "No se pudo eliminar la plantilla. " + error.message, variant: 'destructive' });
@@ -178,7 +178,6 @@ export default function AdminPage() {
       const filePath = `${folder}/${Date.now()}_${fileName}`;
 
       try {
-          console.log(`Accediendo a Supabase: SUBIDA a 'generic_assets' (ruta: ${filePath})`);
           const { error: uploadError } = await supabase.storage
               .from('generic_assets')
               .upload(filePath, file);
@@ -296,12 +295,12 @@ export default function AdminPage() {
                                 
                                  <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="frame_url" className="text-right">Marco</Label>
-                                    <Select name="frame_url">
+                                    <Select name="frame_url" defaultValue="none">
                                         <SelectTrigger className="col-span-3" id="frame_url">
                                             <SelectValue placeholder="Seleccionar un marco..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">Sin marco</SelectItem>
+                                            <SelectItem value="none">Sin marco</SelectItem>
                                             {frames.map(f => (
                                                 <SelectItem key={f.url} value={f.url}>
                                                     {f.name}
@@ -313,12 +312,12 @@ export default function AdminPage() {
 
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="watermark_url" className="text-right">Marca de Agua</Label>
-                                    <Select name="watermark_url">
+                                    <Select name="watermark_url" defaultValue="none">
                                         <SelectTrigger className="col-span-3" id="watermark_url">
                                             <SelectValue placeholder="Seleccionar una marca de agua..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="">Sin marca de agua</SelectItem>
+                                            <SelectItem value="none">Sin marca de agua</SelectItem>
                                             {watermarks.map(w => (
                                                 <SelectItem key={w.url} value={w.url}>
                                                     {w.name}
@@ -388,5 +387,3 @@ export default function AdminPage() {
     </>
   );
 }
-
-    
