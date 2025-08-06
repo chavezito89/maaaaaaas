@@ -4,10 +4,12 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle, XCircle, Palette } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { useColorizeImage } from "@/hooks/use-colorize-image";
+
 
 import {
   Card,
@@ -28,6 +30,7 @@ interface LayoutAsset {
 interface Settings {
   id: number;
   layout_id?: number | null;
+  frame_color?: string | null;
 }
 
 export default function LayoutEditorPage() {
@@ -36,9 +39,14 @@ export default function LayoutEditorPage() {
   const [settings, setSettings] = React.useState<Settings | null>(null);
   
   const [selectedLayoutId, setSelectedLayoutId] = React.useState<number | null>(null);
+  const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>("#5DADE2");
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
+
+  // Hook para colorear la imagen
+  const selectedLayout = layouts.find(l => l.id === selectedLayoutId);
+  const colorizedPreviewUrl = useColorizeImage(selectedLayout?.preview_url || null, selectedFrameColor);
 
   const fetchAssetsAndSettings = async () => {
     setLoading(true);
@@ -52,7 +60,7 @@ export default function LayoutEditorPage() {
 
       const { data: settingsData, error: settingsError } = await supabase
         .from("settings")
-        .select("id, layout_id") 
+        .select("id, layout_id, frame_color") 
         .eq("id", 1)
         .maybeSingle();
 
@@ -61,6 +69,7 @@ export default function LayoutEditorPage() {
       if (settingsData) {
         setSettings(settingsData);
         setSelectedLayoutId(settingsData.layout_id);
+        setSelectedFrameColor(settingsData.frame_color || '#5DADE2')
       }
 
     } catch (error: any) {
@@ -96,7 +105,6 @@ export default function LayoutEditorPage() {
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-         // Re-fetch to revert optimistic UI update on error
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
@@ -106,7 +114,15 @@ export default function LayoutEditorPage() {
   const onSelectLayout = (layout: LayoutAsset | null) => {
     const layoutId = layout ? layout.id : null;
     setSelectedLayoutId(layoutId);
-    handleSaveSetting({ layout_id: layoutId });
+    handleSaveSetting({ layout_id: layoutId, frame_color: layoutId ? selectedFrameColor : null });
+  };
+  
+  const handleColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newColor = e.target.value;
+    setSelectedFrameColor(newColor);
+    if(selectedLayoutId){
+        handleSaveSetting({ frame_color: newColor });
+    }
   };
   
   const renderLayoutGrid = () => {
@@ -116,7 +132,7 @@ export default function LayoutEditorPage() {
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle>Plantillas de Receta</CardTitle>
-                        <CardDescription>Elige una plantilla para tu receta. Se gestionan desde el panel de Admin.</CardDescription>
+                        <CardDescription>Elige una plantilla. Si tiene un marco, podrás personalizar su color.</CardDescription>
                     </div>
                      {selectedLayoutId && (
                         <Button 
@@ -145,32 +161,47 @@ export default function LayoutEditorPage() {
                     <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
                         {layouts.map((layout) => {
                             const isSelected = selectedLayoutId === layout.id;
+                            const imageUrl = isSelected ? colorizedPreviewUrl : (layout.preview_url || 'https://placehold.co/400x520.png');
                             return (
-                                <div
-                                    key={layout.id}
-                                    className={cn(
-                                        "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
-                                        'aspect-[1/1.29]', // Aspect ratio for letter size
-                                        isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
-                                    )}
-                                    onClick={() => onSelectLayout(layout)}
-                                >
-                                    <Image
-                                        src={layout.preview_url || 'https://placehold.co/400x520.png'}
-                                        alt={layout.name}
-                                        width={200}
-                                        height={258}
-                                        className="object-cover w-full h-full"
-                                        unoptimized
-                                    />
-                                    {isSelected && (
-                                        <div className="absolute inset-0 bg-primary/40 flex items-center justify-center">
-                                            <CheckCircle className="h-10 w-10 text-white drop-shadow-lg" />
+                                <div key={layout.id} className="flex flex-col gap-2">
+                                    <div
+                                        className={cn(
+                                            "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden",
+                                            'aspect-[1/1.29]', // Aspect ratio for letter size
+                                            isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
+                                        )}
+                                        onClick={() => onSelectLayout(layout)}
+                                    >
+                                        <Image
+                                            src={imageUrl}
+                                            alt={layout.name}
+                                            width={200}
+                                            height={258}
+                                            className="object-cover w-full h-full"
+                                            unoptimized
+                                        />
+                                        {isSelected && (
+                                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                                                <CheckCircle className="h-10 w-10 text-white drop-shadow-lg" />
+                                            </div>
+                                        )}
+                                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold p-2 text-center truncate">
+                                            {layout.name}
+                                        </div>
+                                    </div>
+                                    {isSelected && layout.preview_url?.includes('supabase') && (
+                                        <div className="relative flex items-center gap-2 justify-center p-2 border rounded-md bg-muted/50">
+                                            <Palette className="h-4 w-4 text-muted-foreground" />
+                                            <Label htmlFor="color-picker" className="text-sm">Color del Marco</Label>
+                                            <Input 
+                                                id="color-picker"
+                                                type="color" 
+                                                value={selectedFrameColor}
+                                                onChange={handleColorChange}
+                                                className="h-8 w-10 p-1"
+                                            />
                                         </div>
                                     )}
-                                    <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold p-2 text-center">
-                                        {layout.name}
-                                    </div>
                                 </div>
                             )
                         })}
@@ -189,5 +220,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    
