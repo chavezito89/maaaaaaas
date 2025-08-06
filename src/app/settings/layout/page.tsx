@@ -78,7 +78,12 @@ export default function LayoutEditorPage() {
         .eq("id", 1)
         .maybeSingle();
         
-      if (settingsError && JSON.stringify(settingsError) !== '{}') {
+      if (settingsError) {
+        // Supabase returns an empty error object for RLS issues or missing tables if not handled properly.
+        // We'll throw a clearer error ourselves if the object is empty.
+        if (Object.keys(settingsError).length === 0) {
+            throw new Error("No se pudo acceder a la tabla de configuración. Verifique que RLS esté desactivado o que haya una política de lectura.");
+        }
         throw settingsError;
       }
       
@@ -89,13 +94,15 @@ export default function LayoutEditorPage() {
             setSelectedFrameColor(settingsData.frame_color);
         }
       } else {
+        // If no settings row exists, we can create one or just use a default state.
+        // For now, we'll just use a default state.
         setSettings({ id: 1 });
       }
 
     } catch (error: any) {
       toast({
         title: "Error de Carga",
-        description: `No se pudieron cargar los datos. Es posible que RLS esté habilitado sin una política. ${error.message}`,
+        description: `No se pudieron cargar los datos: ${error.message}`,
         variant: "destructive",
       });
     } finally {
@@ -125,6 +132,7 @@ export default function LayoutEditorPage() {
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+         // Re-fetch to revert optimistic UI updates
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
