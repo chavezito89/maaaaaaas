@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import * as React from 'react';
@@ -114,6 +113,7 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
 
     const { prescription, settings, layout } = data;
     const colorFilter = useColorizeImage(settings.frame_color || BASE_FRAME_COLOR, BASE_FRAME_COLOR);
+    const accentColor = settings.frame_color || BASE_FRAME_COLOR;
 
     
     const renderContext = {
@@ -130,6 +130,23 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         return Handlebars.compile(templateString, { noEscape: true });
     }, []);
 
+    const processAndStyleHtml = (html: string) => {
+        if (typeof document === 'undefined') return html; // Don't run on server
+        
+        // Create a temporary element to parse the HTML string
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = html;
+
+        // Find all <strong> tags and apply the accent color
+        const strongTags = tempDiv.getElementsByTagName('strong');
+        for (let i = 0; i < strongTags.length; i++) {
+            strongTags[i].style.color = accentColor;
+        }
+
+        return tempDiv.innerHTML;
+    };
+
+
     const renderElement = (element: any, index: number) => {
         const key = `${element.id}-${index}`;
         const style: React.CSSProperties = { ...element.style };
@@ -138,7 +155,9 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
 
         if (element.data) {
             try {
-                content = getTemplate(element.data)(renderContext);
+                const rawHtml = getTemplate(element.data)(renderContext);
+                const styledHtml = processAndStyleHtml(rawHtml);
+                content = styledHtml;
             } catch (e) {
                 console.error("Error rendering template:", e);
                 content = `Error: ${element.data}`;
@@ -191,8 +210,10 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
                                             if (elStyle.display && typeof elStyle.display === 'string' && elStyle.display.includes('{{')) {
                                                elStyle.display = getTemplate(elStyle.display)(itemContext);
                                             }
+                                            const rawItemHtml = getTemplate(el.data)(itemContext);
+                                            const styledItemHtml = processAndStyleHtml(rawItemHtml);
                                             return (
-                                                <div key={elIndex} style={elStyle} dangerouslySetInnerHTML={{ __html: getTemplate(el.data)(itemContext) }}>
+                                                <div key={elIndex} style={elStyle} dangerouslySetInnerHTML={{ __html: styledItemHtml }}>
                                                 </div>
                                             );
                                         } catch (e) {
@@ -224,7 +245,6 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
         filter: layout.background_url ? colorFilter : 'none',
-        ['--accent-color' as any]: settings.frame_color || BASE_FRAME_COLOR,
     };
 
     return (
