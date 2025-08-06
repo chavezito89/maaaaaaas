@@ -104,6 +104,26 @@ ON CONFLICT (id) DO NOTHING;
 
 
 -- =================================================================
+-- CREACIÓN DE SUBCARPETAS EN LAS CUBETAS
+-- =================================================================
+
+-- Crear carpetas en 'generic_assets' (pública)
+INSERT INTO storage.objects (bucket_id, name, owner, mime_type, size)
+VALUES
+    ('generic_assets', 'generic_watermarks/.gitkeep', null, 'text/plain', 0),
+    ('generic_assets', 'generic_frames/.gitkeep', null, 'text/plain', 0)
+ON CONFLICT (bucket_id, name) DO NOTHING;
+
+-- Crear carpetas en 'private_assets' (privada)
+INSERT INTO storage.objects (bucket_id, name, owner, mime_type, size)
+VALUES
+    ('private_assets', 'doctor_signatures/.gitkeep', null, 'text/plain', 0),
+    ('private_assets', 'clinic_logos/.gitkeep', null, 'text/plain', 0),
+    ('private_assets', 'custom_watermarks/.gitkeep', null, 'text/plain', 0)
+ON CONFLICT (bucket_id, name) DO NOTHING;
+
+
+-- =================================================================
 -- POLÍTICAS DE ACCESO PARA LAS CUBETAS
 -- =================================================================
 
