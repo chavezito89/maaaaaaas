@@ -79,11 +79,6 @@ export default function LayoutEditorPage() {
         .maybeSingle();
         
       if (settingsError) {
-        // Supabase returns an empty error object for RLS issues or missing tables if not handled properly.
-        // We'll throw a clearer error ourselves if the object is empty.
-        if (Object.keys(settingsError).length === 0) {
-            throw new Error("No se pudo acceder a la tabla de configuración. Verifique que RLS esté desactivado o que haya una política de lectura.");
-        }
         throw settingsError;
       }
       
@@ -95,7 +90,6 @@ export default function LayoutEditorPage() {
         }
       } else {
         // If no settings row exists, we can create one or just use a default state.
-        // For now, we'll just use a default state.
         setSettings({ id: 1 });
       }
 
@@ -265,3 +259,5 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
+
+    
