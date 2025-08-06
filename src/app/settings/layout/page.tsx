@@ -78,9 +78,8 @@ export default function LayoutEditorPage() {
         .eq("id", 1)
         .maybeSingle();
         
-      if (settingsError) {
-        // If RLS is enabled and no policy, it might return an empty error object
-        if (JSON.stringify(settingsError) !== '{}') throw settingsError;
+      if (settingsError && JSON.stringify(settingsError) !== '{}') {
+        throw settingsError;
       }
       
       if (settingsData) {
@@ -94,10 +93,9 @@ export default function LayoutEditorPage() {
       }
 
     } catch (error: any) {
-      console.error("Error fetching data:", error);
       toast({
-        title: "Error",
-        description: "No se pudieron cargar los datos. " + error.message,
+        title: "Error de Carga",
+        description: `No se pudieron cargar los datos. Es posible que RLS esté habilitado sin una política. ${error.message}`,
         variant: "destructive",
       });
     } finally {
