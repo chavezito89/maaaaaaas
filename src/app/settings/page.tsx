@@ -6,7 +6,7 @@ import * as React from "react";
 import Link from 'next/link';
 import Image from "next/image";
 import SignatureCanvas from 'react-signature-canvas';
-import { LayoutTemplate, ChevronRight } from "lucide-react";
+import { LayoutTemplate, ChevronRight, CheckCircle, Save, XCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -46,13 +46,20 @@ interface Settings {
   layout_id?: number;
 }
 
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const [settings, setSettings] = React.useState<Settings>({});
+  const [initialSettings, setInitialSettings] = React.useState<Settings>({});
   const [loading, setLoading] = React.useState(true);
-  const [isSaving, setIsSaving] = React.useState(false);
+  const [saveStatus, setSaveStatus] = React.useState<SaveStatus>('idle');
+  const [isInitialLoad, setIsInitialLoad] = React.useState(true);
+  
   const sigCanvas = React.useRef<SignatureCanvas>(null);
   const logoInputRef = React.useRef<HTMLInputElement>(null);
+  const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
   
   React.useEffect(() => {
     const fetchSettings = async () => {
@@ -60,19 +67,76 @@ export default function SettingsPage() {
       const { data, error } = await supabase
         .from("settings")
         .select("*")
-        .eq("id", 1) // Assuming settings are stored with id=1 for the current user
+        .eq("id", 1) 
         .single();
 
-      if (error && error.code !== 'PGRST116') { // PGRST116: "exact-one" violation (row not found)
+      if (error && error.code !== 'PGRST116') {
         console.error("Error fetching settings", error);
         toast({ title: "Error", description: "No se pudo cargar la configuración." });
       } else if (data) {
         setSettings(data);
+        setInitialSettings(data);
       }
       setLoading(false);
+      setTimeout(() => setIsInitialLoad(false), 500);
     };
     fetchSettings();
   }, [toast]);
+  
+  
+  const handleSave = React.useCallback(async (updatedSettings: Settings) => {
+    setSaveStatus('saving');
+    try {
+      const finalSettings = {
+        ...updatedSettings,
+        id: 1, 
+      };
+      
+      const { data, error } = await supabase
+        .from("settings")
+        .upsert(finalSettings, { onConflict: 'id' })
+        .select()
+        .single();
+    
+      if (error) throw error;
+      
+      setSettings(data as Settings);
+      setInitialSettings(data as Settings); // Update initial state after save
+      setSaveStatus('saved');
+      
+    } catch (error: any) {
+      console.error("Error saving settings:", error);
+      setSaveStatus('error');
+      toast({
+        title: "Error al guardar",
+        description: "No se pudo guardar la configuración. " + error.message,
+        variant: "destructive",
+      });
+    } finally {
+        setTimeout(() => setSaveStatus('idle'), 2000); // Reset status after 2 seconds
+    }
+  }, [toast]);
+  
+
+  React.useEffect(() => {
+    if (isInitialLoad || JSON.stringify(settings) === JSON.stringify(initialSettings)) {
+      return;
+    }
+    
+    if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
+    }
+    
+    setSaveStatus('saving');
+    debounceTimer.current = setTimeout(() => {
+        handleSave(settings);
+    }, 1000); // 1-second debounce
+
+    return () => {
+        if(debounceTimer.current) clearTimeout(debounceTimer.current);
+    }
+  }, [settings, isInitialLoad, handleSave, initialSettings]);
+
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { id, value } = e.target;
@@ -109,69 +173,66 @@ export default function SettingsPage() {
 
     return publicUrlData.publicUrl;
   };
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    try {
-      let updatedSettingsData = { ...settings };
-
-      // Handle Signature Upload
-      if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
+  
+  const handleSignatureSave = async () => {
+    if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
         const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
         const response = await fetch(signatureImage);
         const blob = await response.blob();
         const file = new File([blob], 'signature.png', { type: 'image/png' });
         const signature_url = await uploadFile(file, 'signatures');
-        updatedSettingsData.signature_url = signature_url;
-      }
-      
-      // Handle Logo Upload
-      if (logoInputRef.current?.files?.[0]) {
+        
+        await handleSave({ ...settings, signature_url });
+        sigCanvas.current.clear();
+        toast({ title: "Éxito", description: "Firma guardada correctamente."});
+    } else {
+        toast({ title: "Atención", description: "El recuadro de la firma está vacío.", variant: 'destructive'});
+    }
+  }
+
+  const handleLogoSave = async () => {
+    if (logoInputRef.current?.files?.[0]) {
         const logoFile = logoInputRef.current.files[0];
         const logo_url = await uploadFile(logoFile, 'logos');
-        updatedSettingsData.logo_url = logo_url;
-      }
-      
-      const finalSettings = {
-        ...updatedSettingsData,
-        id: 1, 
-      };
-      
-      const { data, error } = await supabase
-        .from("settings")
-        .upsert(finalSettings, { onConflict: 'id' })
-        .select()
-        .single();
-    
-      if (error) throw error;
-
-      setSettings(data as Settings);
-      if (sigCanvas.current) {
-        sigCanvas.current.clear();
-      }
-      if(logoInputRef.current) logoInputRef.current.value = '';
-
-      toast({ title: "Éxito", description: "Configuración guardada correctamente." });
-
-    } catch (error: any) {
-      console.error("Error saving settings:", error);
-      toast({
-        title: "Error",
-        description: "No se pudo guardar la configuración. " + error.message,
-        variant: "destructive",
-      });
-    } finally {
-        setIsSaving(false);
+        await handleSave({ ...settings, logo_url });
+        if(logoInputRef.current) logoInputRef.current.value = '';
+        toast({ title: "Éxito", description: "Logo guardado correctamente."});
+    } else {
+        toast({ title: "Atención", description: "No se ha seleccionado ningún archivo para el logo.", variant: 'destructive'});
     }
-  };
+  }
 
 
   if (loading) {
     return <div className="flex justify-center items-center h-full">Cargando configuración...</div>
   }
+  
+  const getSaveStatusIndicator = () => {
+      switch (saveStatus) {
+          case 'saving':
+              return <div className="flex items-center gap-2 text-sm text-muted-foreground"><Save className="h-4 w-4 animate-spin"/><span>Guardando...</span></div>;
+          case 'saved':
+              return <div className="flex items-center gap-2 text-sm text-green-600"><CheckCircle className="h-4 w-4"/><span>Guardado</span></div>;
+          case 'error':
+              return <div className="flex items-center gap-2 text-sm text-red-600"><XCircle className="h-4 w-4"/><span>Error al guardar</span></div>;
+          default:
+              return <div className="h-6"></div>; // Placeholder to prevent layout shift
+      }
+  };
+
 
   return (
     <div className="grid gap-8">
+      <div className="flex justify-between items-center">
+        <div>
+            <h1 className="text-2xl font-bold">Configuración</h1>
+            <p className="text-muted-foreground">Gestiona la información de tu perfil y la apariencia de las recetas.</p>
+        </div>
+        <div className="min-w-[150px] text-right">
+            {getSaveStatusIndicator()}
+        </div>
+      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Datos del Médico</CardTitle>
@@ -240,18 +301,21 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                 <div className="grid gap-2">
-                    <Label>Firma Digital</Label>
-                    <div className="w-full h-40 border rounded-md bg-slate-100">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                 <div className="grid gap-4">
+                    <Label className="text-base font-semibold">Firma Digital</Label>
+                    <div className="w-full aspect-video border rounded-md bg-slate-100">
                         <SignatureCanvas 
                         ref={sigCanvas}
                         penColor='black'
                         canvasProps={{className: 'w-full h-full'}} 
                         />
                     </div>
-                    <div className="flex justify-between items-start">
-                        <Button variant="outline" size="sm" onClick={clearSignature} className="w-fit">Limpiar</Button>
+                    <div className="flex justify-between items-start gap-4">
+                        <div className="flex gap-2">
+                           <Button variant="outline" size="sm" onClick={clearSignature}>Limpiar</Button>
+                           <Button size="sm" onClick={handleSignatureSave} disabled={saveStatus==='saving'}>Guardar Firma</Button>
+                        </div>
                         {settings.signature_url && (
                             <div className="text-right">
                                 <p className="text-xs font-medium text-muted-foreground">Firma actual:</p>
@@ -260,14 +324,18 @@ export default function SettingsPage() {
                         )}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        Dibuje en el recuadro para crear o actualizar su firma.
+                        Dibuje en el recuadro y presione 'Guardar Firma' para actualizar.
                     </p>
                 </div>
 
                 <div className="grid gap-6">
-                    <div className="grid gap-2">
-                        <Label htmlFor="logo">Logotipo</Label>
-                        <Input id="logo" type="file" accept="image/png, image/jpeg" ref={logoInputRef} />
+                    <div className="grid gap-4">
+                        <Label className="text-base font-semibold">Logotipo</Label>
+                        <div className="flex items-center gap-2">
+                            <Input id="logo" type="file" accept="image/png, image/jpeg" ref={logoInputRef} className="flex-1"/>
+                             <Button size="sm" onClick={handleLogoSave} disabled={saveStatus==='saving'}>Guardar Logo</Button>
+                        </div>
+
                         {settings.logo_url && (
                             <div className="mt-2">
                                 <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
@@ -300,14 +368,9 @@ export default function SettingsPage() {
                 </Card>
             </Link>
         </CardContent>
-        <CardFooter className="border-t px-6 py-4">
-            <div className="flex w-full justify-end">
-                <Button onClick={handleSave} disabled={isSaving}>
-                    {isSaving ? 'Guardando...' : 'Guardar Información y Personalización'}
-                </Button>
-            </div>
-        </CardFooter>
       </Card>
     </div>
   );
 }
+
+    
