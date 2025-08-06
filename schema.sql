@@ -96,6 +96,7 @@ INSERT INTO storage.buckets (id, name, public)
 VALUES ('generic_assets', 'generic_assets', true)
 ON CONFLICT (id) DO NOTHING;
 
+
 -- Cubeta Privada: para archivos que requieren autenticación/permisos.
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('private_assets', 'private_assets', false)
