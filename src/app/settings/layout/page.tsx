@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from "react";
@@ -20,6 +19,8 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 interface LayoutAsset {
   id: number;
@@ -69,7 +70,9 @@ export default function LayoutEditorPage() {
       if (settingsData) {
         setSettings(settingsData);
         setSelectedLayoutId(settingsData.layout_id);
-        setSelectedFrameColor(settingsData.frame_color || '#5DADE2')
+        if (settingsData.frame_color) {
+            setSelectedFrameColor(settingsData.frame_color);
+        }
       }
 
     } catch (error: any) {
@@ -105,6 +108,7 @@ export default function LayoutEditorPage() {
 
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+         // Re-fetch to revert optimistic UI updates on error
          await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
@@ -150,7 +154,7 @@ export default function LayoutEditorPage() {
             <CardContent>
                 {loading ? (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-square w-full" />)}
+                        {[...Array(4)].map((_, i) => <Skeleton key={i} className="aspect-[1/1.29] w-full" />)}
                     </div>
                 ) : layouts.length === 0 ? (
                     <div className="text-center py-12 border-2 border-dashed rounded-lg">
