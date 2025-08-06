@@ -60,6 +60,7 @@ interface Layout {
     name: string;
     content: any; // The JSON content of the layout
     background_url?: string;
+    watermark_url?: string;
 }
 
 interface FullPrescriptionData {
@@ -216,6 +217,7 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
 
     return (
         <div ref={ref} style={pageStyle}>
+           {layout.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${layout.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
             {layoutContent.elements.map(renderElement)}
         </div>
     );
@@ -281,7 +283,7 @@ export default function PrintPage() {
         
         const allItems = fullData.prescription.prescription_items;
         const pages: PrescriptionItem[][] = [];
-        const itemsPerPage = 6;
+        const itemsPerPage = layoutData?.content?.itemsPerPage || 6;
         for (let i = 0; i < allItems.length; i += itemsPerPage) {
             pages.push(allItems.slice(i, i + itemsPerPage));
         }
@@ -373,3 +375,5 @@ export default function PrintPage() {
     </div>
   );
 }
+
+    

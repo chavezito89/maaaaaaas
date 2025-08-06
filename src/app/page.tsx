@@ -533,12 +533,15 @@ function PreviewWatcher({ form }: { form: any }) {
       <div className="space-y-4 text-sm">
         <div className="text-center">
             {settings?.logo_url && <Image src={settings.logo_url} alt="Logo" width={68} height={68} className="mx-auto mb-2"/>}
-            <h3 className="font-bold text-lg">{getDoctorTitle()}{settings?.doctor_name || "Nombre Completo"}</h3>
+            <h3 className="font-bold text-lg">{getDoctorTitle()}{settings?.doctor_name || "Nombre del Médico"}</h3>
             <p className="text-xs text-muted-foreground">
               {settings?.specialty ? `${settings.specialty} | ` : ''}
               Céd. Prof. {settings?.professional_id || "123456"}
             </p>
-            <p className="text-xs text-muted-foreground">{settings?.address || "Dirección del Consultorio"}</p>
+             <p className="text-xs text-muted-foreground">
+                {settings?.clinic_name ? `${settings.clinic_name} | ` : ''}
+                {settings?.address || "Dirección del Consultorio"}
+            </p>
             <div className="flex justify-center items-center gap-2 text-xs text-muted-foreground">
               {settings?.phone && <><Phone className="w-3 h-3"/><span>{settings.phone}</span></>}
               {settings?.phone && settings?.email && <span>|</span>}
@@ -580,5 +583,7 @@ function PreviewWatcher({ form }: { form: any }) {
     </ScrollArea>
   );
 }
+
+    
 
     

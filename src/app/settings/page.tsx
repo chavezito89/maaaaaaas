@@ -15,7 +15,6 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-  CardFooter
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -88,8 +87,8 @@ export default function SettingsPage() {
     setSaveStatus('saving');
     try {
       const finalSettings = {
-        ...settings, // use current state
-        ...updatedSettings, // apply new updates
+        ...settings, 
+        ...updatedSettings, 
         id: 1, 
       };
       
@@ -102,7 +101,7 @@ export default function SettingsPage() {
       if (error) throw error;
       
       setSettings(data as Settings);
-      setInitialSettings(data as Settings); // Update initial state after save
+      setInitialSettings(data as Settings);
       setSaveStatus('saved');
       
     } catch (error: any) {
@@ -114,7 +113,7 @@ export default function SettingsPage() {
         variant: "destructive",
       });
     } finally {
-        setTimeout(() => setSaveStatus('idle'), 2000); // Reset status after 2 seconds
+        setTimeout(() => setSaveStatus('idle'), 2000); 
     }
   }, [toast, settings]);
   
@@ -131,7 +130,7 @@ export default function SettingsPage() {
     setSaveStatus('saving');
     debounceTimer.current = setTimeout(() => {
         handleSave(settings);
-    }, 1000); // 1-second debounce
+    }, 1000); 
 
     return () => {
         if(debounceTimer.current) clearTimeout(debounceTimer.current);
@@ -157,7 +156,6 @@ export default function SettingsPage() {
     const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
     
-    // Using private assets bucket now
     const { error } = await supabase.storage
       .from("private_assets")
       .upload(filePath, file, {
@@ -225,7 +223,7 @@ export default function SettingsPage() {
           case 'error':
               return <div className="flex items-center gap-2 text-sm text-red-600"><XCircle className="h-4 w-4"/><span>Error al guardar</span></div>;
           default:
-              return <div className="h-6"></div>; // Placeholder to prevent layout shift
+              return <div className="h-6"></div>; 
       }
   };
 
@@ -256,14 +254,14 @@ export default function SettingsPage() {
                   <Input id="doctor_name" placeholder="Dr. Juan Pérez" value={settings.doctor_name || ''} onChange={handleInputChange}/>
                 </div>
                  <div className="grid gap-2">
-                  <Label htmlFor="doctor_gender">Género</Label>
+                  <Label htmlFor="doctor_gender">Trato</Label>
                    <Select onValueChange={handleSelectChange} value={settings.doctor_gender || 'other'}>
                       <SelectTrigger id="doctor_gender">
-                        <SelectValue placeholder="Seleccione el género" />
+                        <SelectValue placeholder="Seleccione el trato" />
                       </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="male">Masculino</SelectItem>
-                      <SelectItem value="female">Femenino</SelectItem>
+                      <SelectItem value="male">Dr.</SelectItem>
+                      <SelectItem value="female">Dra.</SelectItem>
                       <SelectItem value="other">No especificar</SelectItem>
                     </SelectContent>
                   </Select>
