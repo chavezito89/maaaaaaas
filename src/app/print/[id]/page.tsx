@@ -133,6 +133,7 @@ const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
 };
 
 const adjustHslColor = (hex: string, lAdjust: number) => {
+    if (!hex) return 'black';
     const hsl = hexToHsl(hex);
     const newL = Math.max(0, Math.min(100, hsl.l + lAdjust));
     return `hsl(${hsl.h}, ${hsl.s}%, ${newL}%)`;
@@ -172,8 +173,9 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         tempDiv.innerHTML = html;
 
         const strongTags = tempDiv.getElementsByTagName('strong');
+        const adjustedColor = adjustHslColor(accentColor, -15);
         for (let i = 0; i < strongTags.length; i++) {
-            strongTags[i].style.color = adjustHslColor(accentColor, -15);
+            strongTags[i].style.color = adjustedColor;
         }
 
         return tempDiv.innerHTML;
@@ -370,14 +372,16 @@ export default function PrintPage() {
       if (!data || paginatedItems.length === 0) return;
       setLoading(true);
 
-      const { prescription } = data;
+      const { prescription, layout } = data;
+      // US Letter size in points (72 points per inch)
+      const pageWidth = 8.5 * 72; // 612
+      const pageHeight = 11 * 72; // 792
+
       const doc = new jsPDF({
         orientation: 'portrait',
-        unit: 'px',
-        format: [data.layout.content.width, data.layout.content.height]
+        unit: 'pt',
+        format: 'letter' // [pageWidth, pageHeight]
       });
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
 
       try {
         for (let i = 0; i < paginatedItems.length; i++) {
@@ -386,17 +390,18 @@ export default function PrintPage() {
             if (i > 0) {
               doc.addPage();
             }
-            const dataUrl = await toPng(pageElement, { 
-                cacheBust: true, 
-                pixelRatio: 2,
-                // Make sure we're getting images from other origins
-                fetchRequestInit: {
-                    headers: {
-                        'Access-Control-Allow-Origin': '*'
-                    }
-                }
+             const dataUrl = await toPng(pageElement, {
+              canvasWidth: layout.content.width,
+              canvasHeight: layout.content.height,
+              cacheBust: true,
+              // Make sure we're getting images from other origins
+              fetchRequestInit: {
+                headers: new Headers({
+                  'Access-Control-Allow-Origin': '*'
+                })
+              },
             });
-            doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight);
+            doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
           }
         }
         
