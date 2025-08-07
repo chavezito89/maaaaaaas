@@ -226,7 +226,7 @@ export default function SettingsPage() {
         const blob = await response.blob();
         const file = new File([blob], 'signature.png', { type: 'image/png' });
         try {
-            const signature_url = await uploadFile(file, 'doctor_signatures');
+            const signature_url = await uploadFile(file, 'public_signatures');
             await handleSave({ signature_url });
             sigCanvas.current.clear();
             toast({ title: "Éxito", description: "Firma guardada correctamente."});
@@ -424,5 +424,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
