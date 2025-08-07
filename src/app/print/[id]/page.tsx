@@ -103,16 +103,18 @@ const getDoctorTitle = (settings: SettingsData) => {
     }
 };
 
-const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
+const hexToHsl = (hex: string): { h: number, s: number, l: number } | null => {
+  if (!hex || typeof hex !== 'string') return null;
   let r = 0, g = 0, b = 0;
-  if (hex.length === 4) {
-    r = parseInt(hex[1] + hex[1], 16);
-    g = parseInt(hex[2] + hex[2], 16);
-    b = parseInt(hex[3] + hex[3], 16);
-  } else if (hex.length === 7) {
-    r = parseInt(hex[1] + hex[2], 16);
-    g = parseInt(hex[3] + hex[4], 16);
-    b = parseInt(hex[5] + hex[6], 16);
+  const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
+  hex = hex.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  if (result) {
+    r = parseInt(result[1], 16);
+    g = parseInt(result[2], 16);
+    b = parseInt(result[3], 16);
+  } else {
+    return null;
   }
   
   r /= 255; g /= 255; b /= 255;
@@ -135,6 +137,7 @@ const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
 const adjustHslColor = (hex: string, lAdjust: number) => {
     if (!hex) return 'black';
     const hsl = hexToHsl(hex);
+    if (!hsl) return 'black';
     const newL = Math.max(0, Math.min(100, hsl.l + lAdjust));
     return `hsl(${hsl.h}, ${hsl.s}%, ${newL}%)`;
 }
@@ -373,14 +376,13 @@ export default function PrintPage() {
       setLoading(true);
 
       const { prescription, layout } = data;
-      // US Letter size in points (72 points per inch)
-      const pageWidth = 8.5 * 72; // 612
-      const pageHeight = 11 * 72; // 792
+      const pageWidth = 8.5 * 72;
+      const pageHeight = 11 * 72;
 
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'pt',
-        format: 'letter' // [pageWidth, pageHeight]
+        format: 'letter'
       });
 
       try {
@@ -390,16 +392,19 @@ export default function PrintPage() {
             if (i > 0) {
               doc.addPage();
             }
-             const dataUrl = await toPng(pageElement, {
-              canvasWidth: layout.content.width,
-              canvasHeight: layout.content.height,
-              cacheBust: true,
-              // Make sure we're getting images from other origins
-              fetchRequestInit: {
-                headers: new Headers({
-                  'Access-Control-Allow-Origin': '*'
-                })
-              },
+            const dataUrl = await toPng(pageElement, {
+                canvasWidth: layout.content.width,
+                canvasHeight: layout.content.height,
+                pixelRatio: 2, // Generate higher quality image
+                style: {
+                    fontFamily: layout.content.fontFamily,
+                },
+                imagePlaceholder: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+                fetchRequestInit: {
+                    headers: new Headers({ 'Access-Control-Allow-Origin': '*' }),
+                },
+                // Add a small delay to allow images to load
+                delay: 300, 
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
           }
