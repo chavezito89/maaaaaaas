@@ -488,6 +488,11 @@ export default function Home() {
 
 function SimplePreview({ form }: { form: any }) {
   const formValues = form.watch() as PrescriptionFormValues;
+  const [currentDate, setCurrentDate] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setCurrentDate(new Date().toLocaleDateString('es-MX'));
+  }, []);
 
   return (
     <div className="aspect-[816/1056] p-10 font-sans text-sm">
@@ -498,7 +503,7 @@ function SimplePreview({ form }: { form: any }) {
         </div>
         <div className="text-right">
           <p className="font-bold">Folio: RX-____</p>
-          <p>Fecha: {new Date().toLocaleDateString('es-MX')}</p>
+          <p>Fecha: {currentDate || '...'}</p>
         </div>
       </header>
 
