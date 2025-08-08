@@ -31,7 +31,7 @@ import {
 
 
 interface SettingsData {
-  id?: number;
+  id: number;
   doctor_name?: string;
   professional_id?: string;
   specialty?: string;
@@ -51,8 +51,8 @@ type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
 export default function SettingsPage() {
   const { toast } = useToast();
-  const [settings, setSettings] = React.useState<SettingsData>({});
-  const [initialSettings, setInitialSettings] = React.useState<SettingsData>({});
+  const [settings, setSettings] = React.useState<Partial<SettingsData>>({});
+  const [initialSettings, setInitialSettings] = React.useState<Partial<SettingsData>>({});
   const [loading, setLoading] = React.useState(true);
   const [saveStatus, setSaveStatus] = React.useState<SaveStatus>('idle');
   const [isInitialLoad, setIsInitialLoad] = React.useState(true);
@@ -64,18 +64,29 @@ export default function SettingsPage() {
   const fetchAllSettings = React.useCallback(async () => {
     setLoading(true);
     try {
-        const [
-          { data: settingsData },
-          { data: doctorData },
-          { data: clinicData }
-        ] = await Promise.all([
-          supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
-          supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle(),
-          supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle()
-        ]);
-        
-        const combinedData: SettingsData = {
-            id: 1,
+        const { data: settingsData, error: settingsError } = await supabase
+            .from("settings")
+            .select("id, layout_id, frame_color, signature_url, logo_url")
+            .eq("id", 1)
+            .maybeSingle();
+        if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
+
+        const { data: doctorData, error: doctorError } = await supabase
+            .from("doctor_info")
+            .select("doctor_name, professional_id, specialty, doctor_gender")
+            .eq("id", 1)
+            .maybeSingle();
+        if (doctorError) throw new Error(`Error en doctor_info: ${doctorError.message}`);
+
+        const { data: clinicData, error: clinicError } = await supabase
+            .from("clinic_info")
+            .select("clinic_name, address, phone, email")
+            .eq("id", 1)
+            .maybeSingle();
+        if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
+
+        const combinedData: Partial<SettingsData> = {
+            id: settingsData?.id || 1,
             ...(settingsData || {}),
             ...(doctorData || {}),
             ...(clinicData || {}),
@@ -110,7 +121,7 @@ export default function SettingsPage() {
             (doctorFields as any)[fieldKey] = updatedFields[fieldKey];
         } else if (['clinic_name', 'address', 'phone', 'email'].includes(fieldKey)) {
              (clinicFields as any)[fieldKey] = updatedFields[fieldKey];
-        } else {
+        } else if (key !== 'id') { // Don't try to save 'id' to settingsFields directly
              (settingsFields as any)[fieldKey] = updatedFields[fieldKey];
         }
     });
@@ -147,14 +158,16 @@ export default function SettingsPage() {
     }
   }, [toast, settings]);
   
-   const getChangedFields = (current: SettingsData, initial: SettingsData): Partial<SettingsData> => {
+   const getChangedFields = (current: Partial<SettingsData>, initial: Partial<SettingsData>): Partial<SettingsData> => {
         const changes: Partial<SettingsData> = {};
-        for (const key in current) {
+        const allKeys = new Set([...Object.keys(current), ...Object.keys(initial)]);
+        
+        allKeys.forEach(key => {
             const fieldKey = key as keyof SettingsData;
             if (current[fieldKey] !== initial[fieldKey]) {
                 changes[fieldKey] = current[fieldKey];
             }
-        }
+        });
         return changes;
     };
 
@@ -203,7 +216,7 @@ export default function SettingsPage() {
     const filePath = `${folder}/${Date.now()}_${fileName}`;
     
     const { error: uploadError } = await supabase.storage
-      .from("private_assets")
+      .from("public_assets")
       .upload(filePath, file, {
         cacheControl: "3600",
         upsert: true,
@@ -213,9 +226,8 @@ export default function SettingsPage() {
       throw new Error(`Error subiendo archivo: ${uploadError.message}`);
     }
 
-    // Manually construct the public URL
     const { data } = supabase.storage
-      .from("private_assets")
+      .from("public_assets")
       .getPublicUrl(filePath);
     
     if (!data.publicUrl) {
@@ -232,7 +244,7 @@ export default function SettingsPage() {
         const blob = await response.blob();
         const file = new File([blob], 'signature.png', { type: 'image/png' });
         try {
-            const signature_url = await uploadFile(file, 'public_signatures');
+            const signature_url = await uploadFile(file, 'signatures');
             await handleSave({ signature_url });
             sigCanvas.current.clear();
             toast({ title: "Éxito", description: "Firma guardada correctamente."});
@@ -248,7 +260,7 @@ export default function SettingsPage() {
     if (logoInputRef.current?.files?.[0]) {
         const logoFile = logoInputRef.current.files[0];
         try {
-            const logo_url = await uploadFile(logoFile, 'clinic_logos');
+            const logo_url = await uploadFile(logoFile, 'logos');
             await handleSave({ logo_url });
             if(logoInputRef.current) logoInputRef.current.value = '';
             toast({ title: "Éxito", description: "Logo guardado correctamente."});
@@ -397,7 +409,7 @@ export default function SettingsPage() {
                         {settings.logo_url && (
                             <div className="mt-2">
                                 <p className="text-xs font-medium text-muted-foreground">Logo actual:</p>
-                                <Image src={settings.logo_url} alt="Logo actual" width={68} height={68} className="bg-slate-200 rounded p-1"/>
+                                <Image src={settings.logo_url} alt="Logo actual" width={68} height={68} className="bg-slate-200 rounded p-1" unoptimized/>
                             </div>
                         )}
                          <p className="text-xs text-muted-foreground">

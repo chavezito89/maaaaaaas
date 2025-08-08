@@ -1,12 +1,10 @@
 
-
 "use client";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { PlusCircle, UserSearch, X, Search, Phone, Mail } from "lucide-react";
-import Image from "next/image";
+import { PlusCircle, UserSearch, X, Search } from "lucide-react";
 import { useRouter } from 'next/navigation';
 
 
@@ -38,9 +36,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { supabase } from "@/lib/supabase";
 import { Combobox } from "@/components/ui/combobox";
+import { DynamicLayoutRenderer, type FullPrescriptionData, type Layout, type SettingsData, type PrescriptionItem } from "./print/[id]/page";
+
 
 const prescriptionFormSchema = z.object({
   patient: z.object({
@@ -66,20 +65,6 @@ const prescriptionFormSchema = z.object({
 
 type PrescriptionFormValues = z.infer<typeof prescriptionFormSchema>;
 
-interface SettingsData {
-  id?: number;
-  doctor_name?: string;
-  professional_id?: string;
-  specialty?: string;
-  doctor_gender?: 'male' | 'female' | 'other';
-  clinic_name?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  logo_url?: string;
-  signature_url?: string;
-  layout_id?: number;
-}
 
 interface Patient {
   id: number;
@@ -489,7 +474,11 @@ export default function Home() {
             <CardTitle>Vista Previa de la Receta</CardTitle>
           </CardHeader>
           <CardContent>
-            <PreviewWatcher form={form} />
+            <ScrollArea className="h-[75vh] w-full">
+              <div className="scale-[.5] origin-top">
+                <PreviewWatcher form={form} />
+              </div>
+            </ScrollArea>
           </CardContent>
         </Card>
       </div>
@@ -499,103 +488,96 @@ export default function Home() {
 
 
 function PreviewWatcher({ form }: { form: any }) {
-  const values = form.watch();
-  const [currentDate, setCurrentDate] = React.useState("");
-  const [settings, setSettings] = React.useState<SettingsData | null>(null);
+  const formValues = form.watch();
+  const [previewData, setPreviewData] = React.useState<FullPrescriptionData | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    const fetchSettings = async () => {
-      // Fetch from all three tables
-      const { data: settingsData } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
-      const { data: doctorData } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
-      const { data: clinicData } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
-      
-      // Combine the data, ensuring that an empty object is used if a table returns null
-      const combinedSettings = {
-        ...(settingsData || {}),
-        ...(doctorData || {}),
-        ...(clinicData || {}),
-      };
-      
-      // Only set the state if there's actually some data
-      if (Object.keys(combinedSettings).length > 0) {
-        setSettings(combinedSettings);
+    const fetchAndBuildPreviewData = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const { data: settingsData, error: settingsError } = await supabase
+            .from("settings")
+            .select("id, layout_id, frame_color, signature_url, logo_url")
+            .eq("id", 1)
+            .maybeSingle();
+
+        if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
+
+        const { data: doctorData, error: doctorError } = await supabase
+            .from("doctor_info")
+            .select("doctor_name, professional_id, specialty, doctor_gender")
+            .eq("id", 1)
+            .maybeSingle();
+        if (doctorError) throw new Error(`Error en doctor_info: ${doctorError.message}`);
+
+        const { data: clinicData, error: clinicError } = await supabase
+            .from("clinic_info")
+            .select("clinic_name, address, phone, email")
+            .eq("id", 1)
+            .maybeSingle();
+        if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
+
+        const combinedSettings: SettingsData = {
+            id: settingsData?.id || 1,
+            ...(settingsData || {}),
+            ...(doctorData || {}),
+            ...(clinicData || {}),
+        };
+        
+        const layoutId = combinedSettings.layout_id || 1; 
+        const { data: layoutData, error: layoutError } = await supabase
+          .from('layouts')
+          .select('*')
+          .eq('id', layoutId)
+          .single();
+
+        if (layoutError) throw new Error(`Error al buscar el layout: ${layoutError.message}`);
+
+        const constructedPrescription = {
+          id: 0,
+          created_at: new Date().toISOString(),
+          patient_details: formValues.patient,
+          prescription_items: formValues.medications.map((med: any) => ({ medication_details: med }))
+        };
+
+        setPreviewData({
+          prescription: constructedPrescription,
+          settings: combinedSettings,
+          layout: layoutData as Layout,
+        });
+
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
       }
     };
-    fetchSettings();
-  }, []);
 
-  React.useEffect(() => {
-    setCurrentDate(new Date().toLocaleDateString('es-MX'));
-  }, []);
+    fetchAndBuildPreviewData();
+  }, [formValues]);
+
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-[1056px]">Cargando vista previa...</div>;
+  }
+
+  if (error) {
+    return <div className="flex items-center justify-center text-red-500 h-[1056px]">Error: {error}</div>;
+  }
   
-  const getDoctorTitle = () => {
-    if (!settings) return '';
-    switch (settings.doctor_gender) {
-        case 'male': return 'Dr. ';
-        case 'female': return 'Dra. ';
-        default: return '';
-    }
-  };
-
+  if (!previewData || !previewData.layout) {
+    return <div className="flex items-center justify-center h-[1056px]">No se puede mostrar la vista previa.</div>;
+  }
 
   return (
-    <ScrollArea className="h-[60vh] p-4 bg-muted/30 rounded-lg">
-      <div className="space-y-4 text-sm">
-        <div className="text-center">
-            {settings?.logo_url && <Image src={settings.logo_url} alt="Logo" width={68} height={68} className="mx-auto mb-2"/>}
-            <h3 className="font-bold text-lg">{getDoctorTitle()}{settings?.doctor_name || "Nombre del Médico"}</h3>
-            <p className="text-xs text-muted-foreground">
-              {settings?.specialty ? `${settings.specialty} | ` : ''}
-              Céd. Prof. {settings?.professional_id || "123456"}
-            </p>
-             <p className="text-xs text-muted-foreground">
-                {settings?.clinic_name ? `${settings.clinic_name} | ` : ''}
-                {settings?.address || "Dirección del Consultorio"}
-            </p>
-            <div className="flex justify-center items-center gap-2 text-xs text-muted-foreground">
-              {settings?.phone && <><Phone className="w-3 h-3"/><span>{settings.phone}</span></>}
-              {settings?.phone && settings?.email && <span>|</span>}
-              {settings?.email && <><Mail className="w-3 h-3"/><span>{settings.email}</span></>}
-            </div>
-        </div>
-        <Separator />
-        <div className="grid grid-cols-2 gap-2">
-            <p><strong>Paciente:</strong> {values.patient?.name || "..."}</p>
-            <p><strong>Fecha:</strong> {currentDate}</p>
-            <p><strong>Edad:</strong> {values.patient?.age || "..."}</p>
-            <p><strong>Peso:</strong> {values.patient?.weight ? `${values.patient.weight} kg` : "..."}</p>
-            <p><strong>Sexo:</strong> {values.patient?.sex || "..."}</p>
-        </div>
-        <Separator />
-        <div className="space-y-4">
-            <h4 className="font-bold">Rx.</h4>
-            {values.medications?.map((med: any, index: number) => (
-                <div key={index} className="border-b pb-2">
-                    <p className="font-semibold">{index + 1}. {med.name} {med.commercialName && `(${med.commercialName})`} - {med.dosage}</p>
-                    <p className="text-muted-foreground pl-4">Vía: {med.route}</p>
-                    <p className="text-muted-foreground pl-4">Frecuencia: {med.frequency}</p>
-                    <p className="text-muted-foreground pl-4">Duración: {med.duration}</p>
-                    {med.indications && <p className="text-muted-foreground pl-4">Indicaciones: {med.indications}</p>}
-                </div>
-            ))}
-        </div>
-        <div className="pt-16 text-center">
-            {settings?.signature_url ? (
-                <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="mx-auto" unoptimized/>
-            ) : (
-                <div className="inline-block border-t-2 w-1/2 pt-2">
-                    <p>Firma del Médico</p>
-                </div>
-            )}
-        </div>
-      </div>
-    </ScrollArea>
+      <DynamicLayoutRenderer 
+        data={previewData}
+        items={previewData.prescription.prescription_items as PrescriptionItem[]}
+        pageNumber={1}
+        totalPages={1}
+      />
   );
 }
-
-    
-
-    
-
-    

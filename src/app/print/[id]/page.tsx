@@ -21,8 +21,8 @@ import { useColorizeImage } from '@/hooks/use-colorize-image';
 // =================================================================
 const BASE_FRAME_COLOR = "#0da9f7";
 
-interface SettingsData {
-  id?: number;
+export interface SettingsData {
+  id: number;
   doctor_name?: string;
   professional_id?: string;
   specialty?: string;
@@ -38,7 +38,7 @@ interface SettingsData {
 }
 
 
-interface PrescriptionItem {
+export interface PrescriptionItem {
     medication_details: {
       name: string;
       commercialName?: string;
@@ -49,7 +49,7 @@ interface PrescriptionItem {
       indications?: string;
     };
 }
-interface Prescription {
+export interface Prescription {
   id: number;
   created_at: string;
   patient_details: {
@@ -61,7 +61,7 @@ interface Prescription {
   prescription_items: PrescriptionItem[];
 }
 
-interface Layout {
+export interface Layout {
     id: number;
     name: string;
     content: any; // The JSON content of the layout
@@ -69,7 +69,7 @@ interface Layout {
     watermark_url?: string;
 }
 
-interface FullPrescriptionData {
+export interface FullPrescriptionData {
   prescription: Prescription;
   settings: SettingsData;
   layout: Layout;
@@ -144,7 +144,7 @@ const adjustHslColor = (hex: string, lAdjust: number) => {
 }
 
 
-const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, { 
+export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, { 
     data: FullPrescriptionData, 
     items: PrescriptionItem[],
     pageNumber: number,
@@ -164,14 +164,13 @@ const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         totalPages
     };
     
-    // Create a memoized function to compile templates
     const getTemplate = React.useCallback((templateString: string) => {
         if (typeof templateString !== 'string') return () => templateString;
         return Handlebars.compile(templateString, { noEscape: true });
     }, []);
 
     const processAndStyleHtml = (html: string) => {
-        if (typeof document === 'undefined') return html; // Don't run on server
+        if (typeof document === 'undefined') return html; 
         
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = html;
@@ -326,26 +325,35 @@ export default function PrintPage() {
 
         if (prescriptionError) throw new Error(`Error al buscar la receta: ${prescriptionError.message}`);
         
-        // Fetch from all three tables in parallel
-        const [
-          { data: settingsData },
-          { data: doctorData },
-          { data: clinicData }
-        ] = await Promise.all([
-          supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
-          supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle(),
-          supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle()
-        ]);
+        const { data: settingsData, error: settingsError } = await supabase
+            .from("settings")
+            .select("id, layout_id, frame_color, signature_url, logo_url")
+            .eq("id", 1)
+            .maybeSingle();
+        if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
+
+        const { data: doctorData, error: doctorError } = await supabase
+            .from("doctor_info")
+            .select("doctor_name, professional_id, specialty, doctor_gender")
+            .eq("id", 1)
+            .maybeSingle();
+        if (doctorError) throw new Error(`Error en doctor_info: ${doctorError.message}`);
         
-        // Combine the data, ensuring that an empty object is used if a table returns null
+        const { data: clinicData, error: clinicError } = await supabase
+            .from("clinic_info")
+            .select("clinic_name, address, phone, email")
+            .eq("id", 1)
+            .maybeSingle();
+        if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
+
         const combinedSettings: SettingsData = {
-          id: 1, // Ensure there's a base ID
-          ...(settingsData || {}),
-          ...(doctorData || {}),
-          ...(clinicData || {}),
+            id: settingsData?.id || 1,
+            ...(settingsData || {}),
+            ...(doctorData || {}),
+            ...(clinicData || {}),
         };
 
-        const layoutId = combinedSettings?.layout_id || 1; // Fallback to 1 if not set
+        const layoutId = combinedSettings.layout_id || 1; 
         const { data: layoutData, error: layoutError } = await supabase
             .from('layouts')
             .select('*')
@@ -405,7 +413,7 @@ export default function PrintPage() {
             const dataUrl = await toPng(pageElement, {
                 canvasWidth: layout.content.width,
                 canvasHeight: layout.content.height,
-                pixelRatio: 2, // Generate higher quality image
+                pixelRatio: 2,
                 style: {
                     fontFamily: layout.content.fontFamily,
                 },
@@ -413,7 +421,6 @@ export default function PrintPage() {
                     headers: new Headers({ 'Access-Control-Allow-Origin': '*' }),
                     credentials: 'omit'
                 },
-                // Add a small delay to allow images to load
                 delay: 500, 
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
