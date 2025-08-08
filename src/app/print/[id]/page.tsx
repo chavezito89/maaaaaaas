@@ -204,6 +204,12 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
             content = element.content || '';
         }
 
+        // Hide signature line if signature image exists
+        if (element.id === 'signature_line' && settings.signature_url) {
+            style.display = 'none';
+        }
+        
+        // Conditional display based on handlebars template in style
         if (style.display && typeof style.display === 'string' && style.display.includes('{{')) {
             try {
                 style.display = getTemplate(style.display)(renderContext) as any;
