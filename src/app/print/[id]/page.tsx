@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import * as React from 'react';
@@ -325,15 +326,18 @@ export default function PrintPage() {
 
         if (prescriptionError) throw new Error(`Error al buscar la receta: ${prescriptionError.message}`);
         
-        const { data: settingsData, error: settingsError } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
-        const { data: doctorData, error: doctorError } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
-        const { data: clinicData, error: clinicError } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
-
-        if (settingsError || doctorError || clinicError) {
-             throw new Error(`Error al buscar la configuración.`);
-        }
+        // Fetch from all three tables
+        const { data: settingsData } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+        const { data: doctorData } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
+        const { data: clinicData } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
         
-        const combinedSettings = { ...settingsData, ...doctorData, ...clinicData };
+        // Combine the data, ensuring that an empty object is used if a table returns null
+        const combinedSettings = {
+          id: 1, // Ensure there's a base ID
+          ...(settingsData || {}),
+          ...(doctorData || {}),
+          ...(clinicData || {}),
+        };
 
         const layoutId = combinedSettings?.layout_id || 1; // Fallback to 1 if not set
         const { data: layoutData, error: layoutError } = await supabase
@@ -346,7 +350,7 @@ export default function PrintPage() {
         
         const fullData = {
           prescription: prescriptionData as Prescription,
-          settings: (combinedSettings || {}) as SettingsData,
+          settings: combinedSettings as SettingsData,
           layout: layoutData as Layout
         };
 
@@ -399,12 +403,12 @@ export default function PrintPage() {
                 style: {
                     fontFamily: layout.content.fontFamily,
                 },
-                imagePlaceholder: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
                 fetchRequestInit: {
                     headers: new Headers({ 'Access-Control-Allow-Origin': '*' }),
+                    credentials: 'omit'
                 },
                 // Add a small delay to allow images to load
-                delay: 300, 
+                delay: 500, 
             });
             doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
           }

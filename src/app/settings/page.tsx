@@ -64,19 +64,17 @@ export default function SettingsPage() {
   const fetchAllSettings = React.useCallback(async () => {
     setLoading(true);
     try {
-      const { data: settingsData, error: settingsError } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
-      if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
-
-      const { data: doctorData, error: doctorError } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
-      if (doctorError) throw new Error(`Error en doctor_info: ${doctorError.message}`);
-
-      const { data: clinicData, error: clinicError } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
-      if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
+       // Fetch from all three tables
+      const { data: settingsData } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+      const { data: doctorData } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
+      const { data: clinicData } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
       
+      // Combine the data, ensuring that an empty object is used if a table returns null
       const combinedData = {
-        ...settingsData,
-        ...doctorData,
-        ...clinicData,
+        id: 1, // Ensure there's a base ID
+        ...(settingsData || {}),
+        ...(doctorData || {}),
+        ...(clinicData || {}),
       };
 
       setSettings(combinedData);
@@ -212,9 +210,15 @@ export default function SettingsPage() {
     }
 
     // Manually construct the public URL
-    const publicUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/private_assets/${filePath}`;
+    const { data } = supabase.storage
+      .from("private_assets")
+      .getPublicUrl(filePath);
     
-    return publicUrl;
+    if (!data.publicUrl) {
+      throw new Error("No se pudo obtener la URL pública del archivo.");
+    }
+    
+    return data.publicUrl;
   };
   
  const handleSignatureSave = async () => {
@@ -369,7 +373,7 @@ export default function SettingsPage() {
                         {settings.signature_url && (
                             <div className="text-right">
                                 <p className="text-xs font-medium text-muted-foreground">Firma actual:</p>
-                                <Image src={settings.signature_url} alt="Firma Guardada" width={80} height={40} className="bg-slate-200 rounded p-1"/>
+                                <Image src={settings.signature_url} alt="Firma Guardada" width={80} height={40} className="bg-slate-200 rounded p-1" unoptimized/>
                             </div>
                         )}
                     </div>

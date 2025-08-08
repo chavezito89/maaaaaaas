@@ -505,12 +505,21 @@ function PreviewWatcher({ form }: { form: any }) {
 
   React.useEffect(() => {
     const fetchSettings = async () => {
-      const { data: settingsData, error: settingsError } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
-      const { data: doctorData, error: doctorError } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
-      const { data: clinicData, error: clinicError } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
+      // Fetch from all three tables
+      const { data: settingsData } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
+      const { data: doctorData } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
+      const { data: clinicData } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
       
-      if (settingsData || doctorData || clinicData) {
-        setSettings({ ...settingsData, ...doctorData, ...clinicData });
+      // Combine the data, ensuring that an empty object is used if a table returns null
+      const combinedSettings = {
+        ...(settingsData || {}),
+        ...(doctorData || {}),
+        ...(clinicData || {}),
+      };
+      
+      // Only set the state if there's actually some data
+      if (Object.keys(combinedSettings).length > 0) {
+        setSettings(combinedSettings);
       }
     };
     fetchSettings();
@@ -573,7 +582,7 @@ function PreviewWatcher({ form }: { form: any }) {
         </div>
         <div className="pt-16 text-center">
             {settings?.signature_url ? (
-                <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="mx-auto"/>
+                <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="mx-auto" unoptimized/>
             ) : (
                 <div className="inline-block border-t-2 w-1/2 pt-2">
                     <p>Firma del Médico</p>
@@ -590,4 +599,3 @@ function PreviewWatcher({ form }: { form: any }) {
     
 
     
-
