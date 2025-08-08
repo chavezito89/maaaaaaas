@@ -379,7 +379,7 @@ export default function AdminPage() {
   "itemsPerPage": 5,
   "mainContentPaddingBottom": "200px",
   "elements": [
-    { "id": "logo", "type": "image", "data": "{{settings.logo_url}}", "style": { "position": "absolute", "top": "20px", "left": "60px", "width": "270px", "height": "108px" } },
+    { "id": "logo", "type": "image", "data": "{{settings.logo_url}}", "applyColorFilter": true, "style": { "position": "absolute", "top": "20px", "left": "60px", "width": "270px", "height": "108px" } },
     { "id": "clinic_name", "type": "text", "data": "<strong>{{settings.clinic_name}}</strong>", "style": { "position": "absolute", "top": "55px", "right": "60px", "fontSize": "24px", "textAlign": "right" } },
     { "id": "clinic_address", "type": "text", "data": "{{settings.address}}", "style": { "position": "absolute", "top": "88px", "right": "60px", "fontSize": "19px", "color": "#555", "textAlign": "right" } },
     { "id": "doctor_name_header", "type": "text", "data": "<strong>{{settings.doctor_title}} {{settings.doctor_name}}</strong>", "style": { "position": "absolute", "top": "160px", "left": "60px", "right": "60px", "fontSize": "22px", "textAlign": "center" } },
@@ -497,7 +497,7 @@ export default function AdminPage() {
                               <SelectItem value="none">Sin marca de agua</SelectItem>
                               {watermarks.map(w => (
                                   <SelectItem key={w.url} value={w.url}>
-                                      {f.name}
+                                      {w.name}
                                   </SelectItem>
                               ))}
                           </SelectContent>

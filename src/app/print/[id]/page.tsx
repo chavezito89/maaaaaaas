@@ -180,11 +180,13 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
             case 'image':
                 const src = content as string;
                 if (!src) return null;
-                // Do not apply color filter to logo
-                const applyColorFilter = element.id !== 'logo';
+                const imageStyle: React.CSSProperties = {};
+                if (element.applyColorFilter) {
+                    imageStyle.filter = colorFilter;
+                }
                 return (
                     <div key={key} style={style}>
-                        <Image src={src} alt={element.id || 'image'} layout="fill" objectFit="contain" unoptimized style={applyColorFilter ? {} : { filter: 'none'}} />
+                        <Image src={src} alt={element.id || 'image'} layout="fill" objectFit="contain" unoptimized style={imageStyle} />
                     </div>
                 );
             
