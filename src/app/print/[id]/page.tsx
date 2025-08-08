@@ -261,6 +261,21 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundStyle.filter = colorFilter;
     }
 
+    const watermarkStyle: React.CSSProperties = {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundImage: `url(${layout.watermark_url})`,
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: 'center',
+        backgroundSize: 'contain',
+        opacity: 0.1,
+        zIndex: 0,
+        filter: colorFilter,
+    }
+
 
     const mainContentStyle: React.CSSProperties = {
         position: 'relative',
@@ -272,7 +287,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     return (
         <div ref={ref} style={pageStyle}>
             <div style={backgroundStyle}></div>
-           {layout.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${layout.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
+           {layout.watermark_url && <div style={watermarkStyle}></div>}
             
             <div style={mainContentStyle}>
                  {(layoutContent.elements || []).map(renderElement)}
