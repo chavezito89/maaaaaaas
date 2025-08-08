@@ -196,30 +196,28 @@ export default function SettingsPage() {
     sigCanvas.current?.clear();
   }
 
-  const uploadFile = async (file: File, folder: string) => {
-    const fileName = file.name;
-    const sanitizedFileName = fileName.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
-    const filePath = `${folder}/${Date.now()}_${sanitizedFileName}`;
+  const uploadFile = async (file: File, folder: string): Promise<string> => {
+    const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
+    const filePath = `${folder}/${Date.now()}_${fileName}`;
     
-    const { error } = await supabase.storage
+    const { error: uploadError } = await supabase.storage
       .from("private_assets")
       .upload(filePath, file, {
         cacheControl: "3600",
         upsert: true,
       });
     
-    if (error) {
-      throw new Error(`Error subiendo archivo: ${error.message}`);
+    if (uploadError) {
+      throw new Error(`Error subiendo archivo: ${uploadError.message}`);
     }
 
-    const { data: publicUrlData } = supabase.storage
-      .from("private_assets")
-      .getPublicUrl(filePath);
-
-    return publicUrlData.publicUrl;
+    // Manually construct the public URL
+    const publicUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/private_assets/${filePath}`;
+    
+    return publicUrl;
   };
   
-  const handleSignatureSave = async () => {
+ const handleSignatureSave = async () => {
     if (sigCanvas.current && !sigCanvas.current.isEmpty()) {
         const signatureImage = sigCanvas.current.getTrimmedCanvas().toDataURL('image/png');
         const response = await fetch(signatureImage);

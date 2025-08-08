@@ -573,13 +573,12 @@ function PreviewWatcher({ form }: { form: any }) {
         </div>
         <div className="pt-16 text-center">
             {settings?.signature_url ? (
-              <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="mx-auto"/>
+                <Image src={settings.signature_url} alt="Firma" width={150} height={75} className="mx-auto"/>
             ) : (
-               <div className="inline-block border-t-2 w-1/2 mt-4 pt-2">
-                <p>Firma del Médico</p>
-               </div>
+                <div className="inline-block border-t-2 w-1/2 pt-2">
+                    <p>Firma del Médico</p>
+                </div>
             )}
-            
         </div>
       </div>
     </ScrollArea>
@@ -591,3 +590,4 @@ function PreviewWatcher({ form }: { form: any }) {
     
 
     
+
