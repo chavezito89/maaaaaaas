@@ -354,40 +354,39 @@ export default function AdminPage() {
   "backgroundColor": "#FFFFFF",
   "fontFamily": "Manrope, sans-serif",
   "itemsPerPage": 5,
-  "mainContentPaddingBottom": "200px",
+  "mainContentPaddingBottom": "150px",
   "elements": [
     {
       "id": "logo",
       "type": "image",
       "data": "{{settings.logo_url}}",
-      "applyColorFilter": true,
       "style": {
         "position": "absolute",
-        "top": "90px",
+        "top": "50px",
         "left": "60px",
         "width": "150px",
         "height": "60px"
       }
     },
     {
-      "id": "clinic_name",
+      "id": "clinic_name_top_right",
       "type": "text",
       "data": "<strong>{{settings.clinic_name}}</strong>",
       "style": {
         "position": "absolute",
-        "top": "95px",
+        "top": "55px",
         "right": "60px",
-        "fontSize": "18px",
+        "fontSize": "16px",
         "textAlign": "right"
       }
     },
     {
-      "id": "clinic_address",
+      "id": "clinic_address_top_right",
       "type": "text",
       "data": "{{settings.address}}",
       "style": {
         "position": "absolute",
-        "top": "120px",
+        "top": "78px",
         "right": "60px",
         "fontSize": "14px",
         "color": "#555",
@@ -395,48 +394,62 @@ export default function AdminPage() {
       }
     },
     {
-      "id": "doctor_name_header",
+      "id": "doctor_name_main",
       "type": "text",
       "data": "<strong>{{settings.doctor_title}} {{settings.doctor_name}}</strong>",
       "style": {
         "position": "absolute",
-        "top": "180px",
-        "left": "60px",
-        "right": "60px",
+        "top": "55px",
+        "left": "50%",
+        "transform": "translateX(-50%)",
         "fontSize": "22px",
         "textAlign": "center"
       }
     },
     {
-      "id": "doctor_details",
+      "id": "doctor_specialty",
       "type": "text",
-      "data": "{{settings.specialty}} <br> Céd. Prof. {{settings.professional_id}}",
+      "data": "{{settings.specialty}}",
       "style": {
         "position": "absolute",
-        "top": "215px",
-        "left": "60px",
-        "right": "60px",
+        "top": "85px",
+        "left": "50%",
+        "transform": "translateX(-50%)",
         "fontSize": "14px",
         "color": "#555",
-        "textAlign": "center",
-        "lineHeight": "1.4"
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "doctor_professional_id",
+      "type": "text",
+      "data": "Céd. Prof. {{settings.professional_id}}",
+      "style": {
+        "position": "absolute",
+        "top": "105px",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "fontSize": "14px",
+        "color": "#555",
+        "textAlign": "center"
       }
     },
     {
       "id": "patient_info_container",
       "type": "text",
+      "data": "<div><strong>Paciente:</strong> {{prescription.patient_details.name}}</div><div><strong>Edad:</strong> {{prescription.patient_details.age}} años&nbsp;&nbsp;&nbsp;<strong>Peso:</strong> {{prescription.patient_details.weight}} kg&nbsp;&nbsp;&nbsp;<strong>Sexo:</strong> {{prescription.patient_details.sex}}</div><div style=\\\\'text-align: right;\\\\'><strong>Folio:</strong> RX-{{prescription.id}}</div><div style=\\\\'text-align: right;\\\\'><strong>Fecha:</strong> {{formatDate prescription.created_at \\'dd/MM/yy\\'}}</div>",
       "style": {
         "position": "absolute",
-        "top": "280px",
+        "top": "150px",
         "left": "60px",
         "right": "60px",
         "display": "grid",
-        "gridTemplateColumns": "2fr 1fr",
-        "gap": "20px",
+        "gridTemplateColumns": "3fr 1fr",
+        "gap": "5px 20px",
         "fontSize": "14px",
-        "alignItems": "flex-end"
-      },
-      "data": "<div><strong>Paciente:</strong> {{prescription.patient_details.name}}<br><strong>Edad:</strong> {{prescription.patient_details.age}} años &nbsp;|&nbsp; <strong>Peso:</strong> {{prescription.patient_details.weight}} kg &nbsp;|&nbsp; <strong>Sexo:</strong> {{prescription.patient_details.sex}}</div><div style=\\\'text-align: right;\\\'><strong>Folio:</strong> RX-{{prescription.id}}<br><strong>Fecha:</strong> {{formatDate prescription.created_at \\'dd/MM/yy\\'}}</div>"
+        "alignItems": "flex-start",
+        "lineHeight": "1.5"
+      }
     },
     {
       "id": "rx_title",
@@ -444,7 +457,7 @@ export default function AdminPage() {
       "data": "<strong>Rx.</strong>",
       "style": {
         "position": "absolute",
-        "top": "350px",
+        "top": "240px",
         "left": "60px",
         "fontSize": "16px"
       }
@@ -454,12 +467,12 @@ export default function AdminPage() {
       "type": "medications",
       "style": {
         "position": "absolute",
-        "top": "380px",
+        "top": "270px",
         "left": "60px",
         "right": "60px",
         "display": "flex",
         "flexDirection": "column",
-        "gap": "20px"
+        "gap": "15px"
       },
       "itemTemplate": {
         "containerStyle": {
@@ -470,19 +483,71 @@ export default function AdminPage() {
           {
             "data": "<strong>{{index}}. {{med.name}}</strong> {{#if med.commercialName}}({{med.commercialName}}){{/if}} - <strong>{{med.dosage}}</strong>",
             "style": {
-              "fontSize": "15px",
+              "fontSize": "14px",
               "marginBottom": "8px"
             }
           },
           {
-            "data": "<div style=\\\'display: grid; grid-template-columns: 1fr 1fr 1fr; font-size: 13px; color: #555; padding-left: 18px;\\\'><spa>Vía: {{med.route}}</span><span>Frecuencia: {{med.frequency}}</span><span>Duración: {{med.duration}}</span></div>",
+            "data": "<div style=\\\\'display: grid; grid-template-columns: 1fr 1fr 1fr; font-size: 13px; color: #555; padding-left: 20px;\\\\'><span>Vía: {{med.route}}</span><span>Frecuencia: {{med.frequency}}</span><span>Duración: {{med.duration}}</span></div>",
             "style": {}
           }
         ]
       }
     }
   ],
-  "footerElements": []
+  "footerElements": [
+    {
+      "id": "signature_image",
+      "type": "image",
+      "data": "{{settings.signature_url}}",
+      "style": {
+        "position": "absolute",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "bottom": "115px",
+        "width": "200px",
+        "height": "80px"
+      }
+    },
+    {
+      "id": "signature_line",
+      "type": "divider",
+      "style": {
+        "position": "absolute",
+        "left": "calc(50% - 125px)",
+        "bottom": "110px",
+        "width": "250px",
+        "height": "1px",
+        "backgroundColor": "#383838"
+      }
+    },
+    {
+      "id": "signature_name",
+      "type": "text",
+      "data": "{{settings.doctor_title}} {{settings.doctor_name}}",
+      "style": {
+        "position": "absolute",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "bottom": "90px",
+        "fontSize": "14px",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "footer_contact_info",
+      "type": "text",
+      "data": "<div style=\\\\'display: flex; justify-content: center; align-items: center; gap: 20px;\\\\'><span style=\\\\'display: flex; align-items: center; gap: 5px;\\\\'><svg xmlns=\\\\'http://www.w3.org/2000/svg\\\\' width=\\\\'14\\\\' height=\\\\'14\\\\' viewBox=\\\\'0 0 24 24\\\\' fill=\\\\'none\\\\' stroke=\\\\'currentColor\\\\' stroke-width=\\\\'2\\\\' stroke-linecap=\\\\'round\\\\' stroke-linejoin=\\\\'round\\\\'><path d=\\\\'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\\\\'></path></svg> {{settings.phone}}</span><span style=\\\\'display: flex; align-items: center; gap: 5px;\\\\'><svg xmlns=\\\\'http://www.w3.org/2000/svg\\\\' width=\\\\'14\\\\' height=\\\\'14\\\\' viewBox=\\\\'0 0 24 24\\\\' fill=\\\\'none\\\\' stroke=\\\\'currentColor\\\\' stroke-width=\\\\'2\\\\' stroke-linecap=\\\\'round\\\\' stroke-linejoin=\\\\'round\\\\'><rect width=\\\\'20\\\\' height=\\\\'16\\\\' x=\\\\'2\\\\' y=\\\\'4\\\\' rx=\\\\'2\\\\'></rect><path d=\\\\'m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7\\\\'></path></svg> {{settings.email}}</span></div>",
+      "style": {
+        "position": "absolute",
+        "bottom": "45px",
+        "left": "60px",
+        "right": "60px",
+        "textAlign": "center",
+        "fontSize": "13px"
+      }
+    }
+  ]
 }`} className="col-span-3 font-mono" rows={15} required/>
                                 </div>
                             </div>

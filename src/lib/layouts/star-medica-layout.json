@@ -13,7 +13,7 @@
       "data": "{{settings.logo_url}}",
       "style": {
         "position": "absolute",
-        "top": "40px",
+        "top": "50px",
         "left": "60px",
         "width": "150px",
         "height": "60px"
@@ -25,7 +25,7 @@
       "data": "<strong>{{settings.clinic_name}}</strong>",
       "style": {
         "position": "absolute",
-        "top": "50px",
+        "top": "55px",
         "right": "60px",
         "fontSize": "16px",
         "textAlign": "right"
@@ -37,7 +37,7 @@
       "data": "{{settings.address}}",
       "style": {
         "position": "absolute",
-        "top": "75px",
+        "top": "78px",
         "right": "60px",
         "fontSize": "14px",
         "color": "#555",
@@ -50,10 +50,10 @@
       "data": "<strong>{{settings.doctor_title}} {{settings.doctor_name}}</strong>",
       "style": {
         "position": "absolute",
-        "top": "80px",
+        "top": "55px",
         "left": "50%",
         "transform": "translateX(-50%)",
-        "fontSize": "24px",
+        "fontSize": "22px",
         "textAlign": "center"
       }
     },
@@ -63,7 +63,7 @@
       "data": "{{settings.specialty}}",
       "style": {
         "position": "absolute",
-        "top": "115px",
+        "top": "85px",
         "left": "50%",
         "transform": "translateX(-50%)",
         "fontSize": "14px",
@@ -77,7 +77,7 @@
       "data": "Céd. Prof. {{settings.professional_id}}",
       "style": {
         "position": "absolute",
-        "top": "135px",
+        "top": "105px",
         "left": "50%",
         "transform": "translateX(-50%)",
         "fontSize": "14px",
@@ -86,37 +86,20 @@
       }
     },
     {
-      "id": "patient_info_line_1",
+      "id": "patient_info_container",
       "type": "text",
-      "data": "<strong>Paciente:</strong> {{prescription.patient_details.name}}",
+      "data": "<div><strong>Paciente:</strong> {{prescription.patient_details.name}}</div><div><strong>Edad:</strong> {{prescription.patient_details.age}} años&nbsp;&nbsp;&nbsp;<strong>Peso:</strong> {{prescription.patient_details.weight}} kg&nbsp;&nbsp;&nbsp;<strong>Sexo:</strong> {{prescription.patient_details.sex}}</div><div style='text-align: right;'><strong>Folio:</strong> RX-{{prescription.id}}</div><div style='text-align: right;'><strong>Fecha:</strong> {{formatDate prescription.created_at 'dd/MM/yy'}}</div>",
       "style": {
         "position": "absolute",
-        "top": "190px",
+        "top": "150px",
         "left": "60px",
-        "fontSize": "14px"
-      }
-    },
-    {
-      "id": "patient_info_line_2",
-      "type": "text",
-      "data": "<strong>Edad:</strong> {{prescription.patient_details.age}} años&nbsp;&nbsp;&nbsp;<strong>Peso:</strong> {{prescription.patient_details.weight}} kg&nbsp;&nbsp;&nbsp;<strong>Sexo:</strong> {{prescription.patient_details.sex}}",
-      "style": {
-        "position": "absolute",
-        "top": "215px",
-        "left": "60px",
-        "fontSize": "14px"
-      }
-    },
-    {
-      "id": "folio_info",
-      "type": "text",
-      "data": "<strong>Folio:</strong> RX-{{prescription.id}}&nbsp;&nbsp;&nbsp;<strong>Fecha:</strong> {{formatDate prescription.created_at 'dd/MM/yy'}}",
-      "style": {
-        "position": "absolute",
-        "top": "240px",
         "right": "60px",
+        "display": "grid",
+        "gridTemplateColumns": "3fr 1fr",
+        "gap": "5px 20px",
         "fontSize": "14px",
-        "textAlign": "right"
+        "alignItems": "flex-start",
+        "lineHeight": "1.5"
       }
     },
     {
@@ -125,7 +108,7 @@
       "data": "<strong>Rx.</strong>",
       "style": {
         "position": "absolute",
-        "top": "300px",
+        "top": "240px",
         "left": "60px",
         "fontSize": "16px"
       }
@@ -135,23 +118,23 @@
       "type": "medications",
       "style": {
         "position": "absolute",
-        "top": "330px",
+        "top": "270px",
         "left": "60px",
         "right": "60px",
         "display": "flex",
         "flexDirection": "column",
-        "gap": "20px"
+        "gap": "15px"
       },
       "itemTemplate": {
         "containerStyle": {
-          "paddingBottom": "15px",
+          "paddingBottom": "10px",
           "borderBottom": "1px solid #EEE"
         },
         "elements": [
           {
             "data": "<strong>{{index}}. {{med.name}}</strong> {{#if med.commercialName}}({{med.commercialName}}){{/if}} - <strong>{{med.dosage}}</strong>",
             "style": {
-              "fontSize": "15px",
+              "fontSize": "14px",
               "marginBottom": "8px"
             }
           },
@@ -163,5 +146,57 @@
       }
     }
   ],
-  "footerElements": []
+  "footerElements": [
+    {
+      "id": "signature_image",
+      "type": "image",
+      "data": "{{settings.signature_url}}",
+      "style": {
+        "position": "absolute",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "bottom": "115px",
+        "width": "200px",
+        "height": "80px"
+      }
+    },
+    {
+      "id": "signature_line",
+      "type": "divider",
+      "style": {
+        "position": "absolute",
+        "left": "calc(50% - 125px)",
+        "bottom": "110px",
+        "width": "250px",
+        "height": "1px",
+        "backgroundColor": "#383838"
+      }
+    },
+    {
+      "id": "signature_name",
+      "type": "text",
+      "data": "{{settings.doctor_title}} {{settings.doctor_name}}",
+      "style": {
+        "position": "absolute",
+        "left": "50%",
+        "transform": "translateX(-50%)",
+        "bottom": "90px",
+        "fontSize": "14px",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "footer_contact_info",
+      "type": "text",
+      "data": "<div style='display: flex; justify-content: center; align-items: center; gap: 20px;'><span style='display: flex; align-items: center; gap: 5px;'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z'></path></svg> {{settings.phone}}</span><span style='display: flex; align-items: center; gap: 5px;'><svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect width='20' height='16' x='2' y='4' rx='2'></rect><path d='m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7'></path></svg> {{settings.email}}</span></div>",
+      "style": {
+        "position": "absolute",
+        "bottom": "45px",
+        "left": "60px",
+        "right": "60px",
+        "textAlign": "center",
+        "fontSize": "13px"
+      }
+    }
+  ]
 }
