@@ -471,14 +471,10 @@ export default function Home() {
       <div className="hidden lg:block">
         <Card className="overflow-hidden sticky top-6">
           <CardHeader>
-            <CardTitle>Vista Previa de la Receta</CardTitle>
+            <CardTitle>Vista Previa</CardTitle>
           </CardHeader>
           <CardContent>
-            <ScrollArea className="h-[75vh] w-full">
-              <div className="p-4 border rounded-md bg-white text-black">
-                <SimplePreview form={form} />
-              </div>
-            </ScrollArea>
+             <SimplePreview form={form} />
           </CardContent>
         </Card>
       </div>
@@ -488,67 +484,49 @@ export default function Home() {
 
 function SimplePreview({ form }: { form: any }) {
   const formValues = form.watch() as PrescriptionFormValues;
-  const [currentDate, setCurrentDate] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    setCurrentDate(new Date().toLocaleDateString('es-MX'));
-  }, []);
 
   return (
-    <div className="aspect-[816/1056] p-10 font-sans text-sm">
-      <header className="flex justify-between items-start mb-8">
-        <div className="flex items-center gap-2">
-          <Stethoscope className="h-10 w-10 text-primary"/>
-          <h2 className="text-xl font-bold">Receta Médica</h2>
-        </div>
-        <div className="text-right">
-          <p className="font-bold">Folio: RX-____</p>
-          <p>Fecha: {currentDate || '...'}</p>
-        </div>
-      </header>
-
-      <Separator className="my-6 bg-gray-300"/>
-
+    <div className="space-y-6 rounded-lg border bg-card p-6 shadow-sm">
       <div>
-        <h3 className="font-bold mb-2">Paciente</h3>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-gray-700">
-          <p><span className="font-semibold text-black">Nombre:</span> {formValues.patient.name || '...'}</p>
-          <p><span className="font-semibold text-black">Edad:</span> {formValues.patient.age || '...'} años</p>
-          <p><span className="font-semibold text-black">Peso:</span> {formValues.patient.weight || '...'} kg</p>
-          <p><span className="font-semibold text-black">Sexo:</span> {formValues.patient.sex || '...'}</p>
-        </div>
+        <h3 className="text-lg font-medium text-primary">
+          {formValues.patient.name || 'Nombre del Paciente'}
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          {formValues.patient.age || '0'} años | {formValues.patient.weight || '0'} kg | {formValues.patient.sex}
+        </p>
       </div>
 
-      <Separator className="my-6 bg-gray-300"/>
+      <Separator />
 
       <div>
-        <h3 className="font-bold mb-4 flex items-center gap-2"><Stethoscope className="h-4 w-4"/> Rx.</h3>
+        <h4 className="mb-4 text-md font-medium flex items-center gap-2">
+          <Stethoscope className="h-5 w-5 text-primary" />
+          Medicamentos
+        </h4>
         <div className="space-y-4">
           {formValues.medications?.map((med, index) => (
-            <div key={index} className="pl-4 border-l-2 border-primary">
-              <p className="font-bold text-base">
-                {index + 1}. {med.name || '(Nombre del medicamento)'} {med.commercialName ? `(${med.commercialName})` : ''} - {med.dosage || '(Dosis)'}
-              </p>
-              <div className="text-gray-600 mt-1 grid grid-cols-3 gap-x-4">
-                <span><span className="font-semibold">Vía:</span> {med.route || '...'}</span>
-                <span><span className="font-semibold">Frecuencia:</span> {med.frequency || '...'}</span>
-                <span><span className="font-semibold">Duración:</span> {med.duration || '...'}</span>
+            <div key={index} className="flex items-start gap-4">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-primary font-bold text-sm">
+                {index + 1}
+              </span>
+              <div className="flex-1">
+                <p className="font-semibold">
+                  {med.name || '(Medicamento)'}
+                  {med.commercialName && ` (${med.commercialName})`}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {med.dosage || '(Dosis)'}
+                </p>
               </div>
-              {med.indications && (
-                <p className="text-gray-600 mt-2"><span className="font-semibold">Indicaciones:</span> {med.indications}</p>
-              )}
             </div>
           ))}
+          {!formValues.medications?.length && (
+            <p className="text-sm text-muted-foreground italic">
+              Aún no se han agregado medicamentos.
+            </p>
+          )}
         </div>
       </div>
-
-      <footer className="absolute bottom-10 left-10 right-10">
-        <div className="text-center">
-            <div className="w-64 h-20 mx-auto">{/* Espacio para firma */}</div>
-            <div className="border-t border-black w-64 mx-auto mt-2"></div>
-            <p className="mt-2 font-bold">Nombre del Doctor</p>
-        </div>
-      </footer>
     </div>
   );
 }
