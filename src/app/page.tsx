@@ -1,4 +1,3 @@
-
 "use client";
 import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -45,7 +44,7 @@ const prescriptionFormSchema = z.object({
   patient: z.object({
     name: z.string().min(1, "El nombre es requerido."),
     age: z.coerce.number().min(0, "La edad no puede ser negativa."),
-    weight: z.coerce.number().min(0, "El peso no puede ser negativo."),
+    weight: z.coerce.number().min(0, "La edad no puede ser negativa."),
     sex: z.enum(["Masculino", "Femenino", "Otro"]),
   }),
   medications: z
@@ -469,7 +468,7 @@ export default function Home() {
         </Form>
       </div>
       <div className="hidden lg:block">
-        <Card className="overflow-hidden sticky top-6">
+        <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle>Vista Previa</CardTitle>
           </CardHeader>
@@ -530,3 +529,5 @@ function SimplePreview({ form }: { form: any }) {
     </div>
   );
 }
+
+    
