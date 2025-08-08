@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import * as React from "react";
@@ -86,7 +85,7 @@ export default function SettingsPage() {
         if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
 
         const combinedData: Partial<SettingsData> = {
-            id: settingsData?.id || 1,
+            id: 1, // Always assume ID 1
             ...(settingsData || {}),
             ...(doctorData || {}),
             ...(clinicData || {}),
@@ -214,9 +213,10 @@ export default function SettingsPage() {
   const uploadFile = async (file: File, folder: string): Promise<string> => {
     const fileName = file.name.replace(/[^a-zA-Z0-9.\\-_]/g, '_');
     const filePath = `${folder}/${Date.now()}_${fileName}`;
+    const bucketName = 'private_assets';
     
     const { error: uploadError } = await supabase.storage
-      .from("public_assets")
+      .from(bucketName)
       .upload(filePath, file, {
         cacheControl: "3600",
         upsert: true,
@@ -227,7 +227,7 @@ export default function SettingsPage() {
     }
 
     const { data } = supabase.storage
-      .from("public_assets")
+      .from(bucketName)
       .getPublicUrl(filePath);
     
     if (!data.publicUrl) {
@@ -442,3 +442,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
