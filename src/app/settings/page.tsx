@@ -42,6 +42,7 @@ interface SettingsData {
   logo_url?: string;
   signature_url?: string;
   layout_id?: number;
+  watermark_url?: string;
 }
 
 
@@ -65,7 +66,7 @@ export default function SettingsPage() {
     try {
         const { data: settingsData, error: settingsError } = await supabase
             .from("settings")
-            .select("id, layout_id, frame_color, signature_url, logo_url")
+            .select("id, layout_id, frame_color, signature_url, logo_url, watermark_url")
             .eq("id", 1)
             .maybeSingle();
         if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
@@ -442,5 +443,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

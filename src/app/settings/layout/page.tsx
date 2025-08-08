@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, XCircle, Palette, Check } from "lucide-react";
+import { CheckCircle, XCircle, Palette, Check, Droplet } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 
 interface LayoutAsset {
   id: number;
@@ -29,10 +30,16 @@ interface LayoutAsset {
   background_url?: string | null;
 }
 
+interface WatermarkAsset {
+  name: string;
+  url: string;
+}
+
 interface Settings {
   id: number;
   layout_id?: number | null;
   frame_color?: string | null;
+  watermark_url?: string | null;
 }
 
 const PREDEFINED_COLORS = [
@@ -52,44 +59,69 @@ const PREDEFINED_COLORS = [
 export default function LayoutEditorPage() {
   const { toast } = useToast();
   const [layouts, setLayouts] = React.useState<LayoutAsset[]>([]);
+  const [watermarks, setWatermarks] = React.useState<WatermarkAsset[]>([]);
   const [settings, setSettings] = React.useState<Settings | null>(null);
   
   const [selectedLayoutId, setSelectedLayoutId] = React.useState<number | null>(null);
   const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>(PREDEFINED_COLORS[0]);
+  const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
 
   const colorFilter = useColorizeImage(selectedFrameColor, BASE_FRAME_COLOR);
+  
+  const fetchStorageAssets = async (folder: 'generic_watermarks') => {
+      const { data: fileList, error } = await supabase.storage.from('generic_assets').list(folder, {
+          limit: 100,
+      });
+
+      if (error) {
+          console.error(`Error fetching ${folder}:`, error);
+          return [];
+      }
+      
+      const { data: { publicUrl } } = supabase.storage.from('generic_assets').getPublicUrl('');
+      
+      const validFiles = fileList.filter(file => !file.name.startsWith('.'));
+      
+      const assets = validFiles.map(file => ({
+          name: file.name,
+          url: `${publicUrl}/${folder}/${file.name}`
+      }));
+      
+      return assets;
+  };
+
 
   const fetchAssetsAndSettings = async () => {
     setLoading(true);
     try {
-      const { data: layoutsData, error: layoutsError } = await supabase
-        .from("layouts")
-        .select("id, name, preview_url, background_url");
+      const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url");
+      const watermarksPromise = fetchStorageAssets("generic_watermarks");
+      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, watermark_url").eq("id", 1).maybeSingle();
+
+      const [{ data: layoutsData, error: layoutsError }, watermarksData, { data: settingsData, error: settingsError }] = await Promise.all([
+          layoutsPromise,
+          watermarksPromise,
+          settingsPromise
+      ]);
 
       if (layoutsError) throw layoutsError;
       setLayouts(layoutsData || []);
 
-      const { data: settingsData, error: settingsError } = await supabase
-        .from("settings")
-        .select("id, layout_id, frame_color") 
-        .eq("id", 1)
-        .maybeSingle();
-        
-      if (settingsError) {
-        throw settingsError;
-      }
+      if (settingsError) throw settingsError;
       
+      setWatermarks(watermarksData || []);
+
       if (settingsData) {
         setSettings(settingsData);
         setSelectedLayoutId(settingsData.layout_id);
+        setSelectedWatermarkUrl(settingsData.watermark_url);
         if (settingsData.frame_color) {
             setSelectedFrameColor(settingsData.frame_color);
         }
       } else {
-        // If no settings row exists, we can create one or just use a default state.
         setSettings({ id: 1 });
       }
 
@@ -138,6 +170,12 @@ export default function LayoutEditorPage() {
     setSelectedLayoutId(layoutId);
     handleSaveSetting({ layout_id: layoutId, frame_color: layoutId ? selectedFrameColor : null });
   };
+
+  const onSelectWatermark = (watermark: WatermarkAsset | null) => {
+    const watermarkUrl = watermark ? watermark.url : null;
+    setSelectedWatermarkUrl(watermarkUrl);
+    handleSaveSetting({ watermark_url: watermarkUrl });
+  };
   
   const handleColorChange = (newColor: string) => {
     setSelectedFrameColor(newColor);
@@ -148,7 +186,7 @@ export default function LayoutEditorPage() {
   
   const renderLayoutGrid = () => {
     return (
-        <Card className="mb-8">
+        <Card>
             <CardHeader>
                 <div className="flex justify-between items-start">
                     <div>
@@ -251,11 +289,85 @@ export default function LayoutEditorPage() {
     )
   }
 
+  const renderWatermarkGrid = () => {
+    return (
+        <Card>
+            <CardHeader>
+                <div className="flex justify-between items-start">
+                    <div>
+                        <CardTitle>Marcas de Agua</CardTitle>
+                        <CardDescription>Elige una marca de agua para aplicar a tus recetas. Se mostrará con opacidad.</CardDescription>
+                    </div>
+                     {selectedWatermarkUrl && (
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => onSelectWatermark(null)}
+                            disabled={isSaving}
+                        >
+                            <XCircle className="mr-2 h-4 w-4"/>
+                            Quitar Selección
+                        </Button>
+                    )}
+                </div>
+            </CardHeader>
+            <CardContent>
+                {loading ? (
+                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        {[...Array(5)].map((_, i) => <Skeleton key={i} className="aspect-video w-full" />)}
+                    </div>
+                ) : watermarks.length === 0 ? (
+                    <div className="text-center py-12 border-2 border-dashed rounded-lg">
+                        <p className="text-muted-foreground">No hay marcas de agua disponibles.</p>
+                        <p className="text-sm text-muted-foreground mt-2">Un administrador puede subir marcas de agua desde la página de Admin.</p>
+                    </div>
+                ) : (
+                    <div className="grid gap-4 grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
+                        {watermarks.map((watermark) => {
+                            const isSelected = selectedWatermarkUrl === watermark.url;
+                            
+                            return (
+                                <div key={watermark.url} className="flex flex-col gap-2">
+                                    <div
+                                        className={cn(
+                                            "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden bg-slate-100",
+                                            'aspect-video',
+                                            isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
+                                        )}
+                                        onClick={() => onSelectWatermark(watermark)}
+                                    >
+                                        <Image
+                                            src={watermark.url}
+                                            alt={watermark.name}
+                                            width={200}
+                                            height={112}
+                                            className="object-contain w-full h-full p-2"
+                                            unoptimized
+                                        />
+                                        {isSelected && (
+                                            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                                                <Droplet className="h-10 w-10 text-white drop-shadow-lg" />
+                                            </div>
+                                        )}
+                                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-bold p-1 text-center truncate">
+                                            {watermark.name}
+                                        </div>
+                                    </div>
+                                </div>
+                            )
+                        })}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    )
+  }
+
   return (
-    <div className="grid grid-cols-1">
-        <div className="space-y-8">
-            {renderLayoutGrid()}
-        </div>
+    <div className="grid grid-cols-1 gap-8">
+      {renderLayoutGrid()}
+      <Separator />
+      {renderWatermarkGrid()}
     </div>
   );
 }

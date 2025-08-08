@@ -49,7 +49,6 @@ interface Layout {
     name: string;
     preview_url: string; 
     background_url?: string | null;
-    watermark_url?: string | null;
     content: any;
 }
 
@@ -125,11 +124,8 @@ export default function AdminPage() {
     const name = formData.get('name') as string;
     const content = formData.get('content') as string;
     const frameValue = formData.get('frame_url') as string;
-    const watermarkValue = formData.get('watermark_url') as string;
 
     const background_url = frameValue === 'none' ? undefined : frameValue;
-    const watermark_url = watermarkValue === 'none' ? undefined : watermarkValue;
-
     const preview_url = background_url || 'https://placehold.co/400x520.png';
 
     let parsedContent;
@@ -140,7 +136,7 @@ export default function AdminPage() {
         return;
     }
 
-    const { error } = await supabase.from('layouts').insert({ name, content: parsedContent, preview_url, background_url, watermark_url });
+    const { error } = await supabase.from('layouts').insert({ name, content: parsedContent, preview_url, background_url });
     
     if (error) {
        toast({ title: "Error", description: "No se pudo agregar la plantilla. " + error.message, variant: 'destructive' });
@@ -165,11 +161,8 @@ export default function AdminPage() {
     const name = formData.get('name') as string;
     const content = formData.get('content') as string;
     const frameValue = formData.get('frame_url') as string;
-    const watermarkValue = formData.get('watermark_url') as string;
     
     const background_url = frameValue === 'none' ? null : frameValue;
-    const watermark_url = watermarkValue === 'none' ? null : watermarkValue;
-
     const preview_url = background_url || 'https://placehold.co/400x520.png';
 
     let parsedContent;
@@ -182,7 +175,7 @@ export default function AdminPage() {
 
     const { error } = await supabase
         .from('layouts')
-        .update({ name, content: parsedContent, preview_url, background_url, watermark_url })
+        .update({ name, content: parsedContent, preview_url, background_url })
         .eq('id', editingLayout.id);
         
     if (error) {
@@ -351,23 +344,6 @@ export default function AdminPage() {
                                     </Select>
                                 </div>
 
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="watermark_url" className="text-right">Marca de Agua</Label>
-                                    <Select name="watermark_url" defaultValue="none">
-                                        <SelectTrigger className="col-span-3" id="watermark_url">
-                                            <SelectValue placeholder="Seleccionar una marca de agua..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="none">Sin marca de agua</SelectItem>
-                                            {watermarks.map(w => (
-                                                <SelectItem key={w.url} value={w.url}>
-                                                    {w.name}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-
                                 <div className="grid grid-cols-4 items-start gap-4">
                                 <Label htmlFor="content" className="text-right pt-2">Contenido JSON</Label>
                                 <Textarea id="content" name="content" placeholder={`{
@@ -487,23 +463,6 @@ export default function AdminPage() {
                       </Select>
                   </div>
 
-                  <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="watermark_url-edit" className="text-right">Marca de Agua</Label>
-                      <Select name="watermark_url" defaultValue={editingLayout.watermark_url || 'none'}>
-                          <SelectTrigger className="col-span-3" id="watermark_url-edit">
-                              <SelectValue placeholder="Seleccionar una marca de agua..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                              <SelectItem value="none">Sin marca de agua</SelectItem>
-                              {watermarks.map(w => (
-                                  <SelectItem key={w.url} value={w.url}>
-                                      {w.name}
-                                  </SelectItem>
-                              ))}
-                          </SelectContent>
-                      </Select>
-                  </div>
-
                   <div className="grid grid-cols-4 items-start gap-4">
                   <Label htmlFor="content-edit" className="text-right pt-2">Contenido JSON</Label>
                   <Textarea id="content-edit" name="content" defaultValue={JSON.stringify(editingLayout.content, null, 2)} className="col-span-3 font-mono" rows={15} required/>
@@ -521,5 +480,3 @@ export default function AdminPage() {
     </>
   );
 }
-
-    
