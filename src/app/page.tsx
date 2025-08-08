@@ -467,7 +467,7 @@ export default function Home() {
           </form>
         </Form>
       </div>
-      <div className="hidden lg:block">
+      <div className="hidden lg:block sticky top-6">
         <Card className="overflow-hidden">
           <CardHeader>
             <CardTitle>Vista Previa</CardTitle>
