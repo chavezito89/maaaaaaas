@@ -539,7 +539,7 @@ function SimplePreview({ form }: { form: any }) {
 
       <footer className="absolute bottom-10 left-10 right-10">
         <div className="text-center">
-            <div className="w-64 h-20 mx-auto"><!-- Espacio para firma --></div>
+            <div className="w-64 h-20 mx-auto">{/* Espacio para firma */}</div>
             <div className="border-t border-black w-64 mx-auto mt-2"></div>
             <p className="mt-2 font-bold">Nombre del Doctor</p>
         </div>
