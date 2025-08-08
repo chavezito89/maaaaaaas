@@ -154,6 +154,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     const { prescription, settings, layout } = data;
     const colorFilter = useColorizeImage(settings.frame_color || BASE_FRAME_COLOR, BASE_FRAME_COLOR);
     const accentColor = settings.frame_color || BASE_FRAME_COLOR;
+    const layoutContent = layout.content || {};
 
     
     const renderContext = {
@@ -235,7 +236,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
                 return <div key={key} style={style}></div>;
 
             case 'medications':
-                 const itemsPerPage = data.layout?.content?.itemsPerPage || 6;
+                 const itemsPerPage = layoutContent?.itemsPerPage || 6;
                 return (
                     <div key={key} style={style}>
                         {items.map((item, medIndex) => {
@@ -276,10 +277,10 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     
     const pageStyle: React.CSSProperties = {
         position: 'relative',
-        fontFamily: layout.content.fontFamily || 'sans-serif',
-        backgroundColor: layout.content.backgroundColor || 'white',
-        width: `${layout.content.width}px` || '816px',
-        height: `${layout.content.height}px` || '1056px',
+        fontFamily: layoutContent.fontFamily || 'sans-serif',
+        backgroundColor: layoutContent.backgroundColor || 'white',
+        width: `${layoutContent.width}px` || '816px',
+        height: `${layoutContent.height}px` || '1056px',
         overflow: 'hidden',
         color: 'black',
         margin: '0 auto',
@@ -290,12 +291,24 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         filter: layout.background_url ? colorFilter : 'none',
     };
 
+    const mainContentStyle: React.CSSProperties = {
+        position: 'relative',
+        height: '100%',
+        paddingBottom: layoutContent.mainContentPaddingBottom || '0px'
+    }
+
     return (
         <div ref={ref} style={pageStyle}>
            {layout.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${layout.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
-            <div style={{ position: 'relative', zIndex: 1 }}>
-                {layout.content.elements.map(renderElement)}
+            
+            <div style={mainContentStyle}>
+                 {(layoutContent.elements || []).map(renderElement)}
             </div>
+            
+            <div style={{ position: 'relative', zIndex: 100 }}>
+                {(layoutContent.footerElements || []).map(renderElement)}
+            </div>
+
         </div>
     );
 });
@@ -400,13 +413,14 @@ export default function PrintPage() {
       setLoading(true);
 
       const { prescription, layout } = data;
-      const pageWidth = 8.5 * 72;
-      const pageHeight = 11 * 72;
+      const pdfWidth = layout.content.width * (72 / 96); // Convert px to points (assuming 96 DPI)
+      const pdfHeight = layout.content.height * (72 / 96);
+
 
       const doc = new jsPDF({
-        orientation: 'portrait',
+        orientation: pdfWidth > pdfHeight ? 'landscape' : 'portrait',
         unit: 'pt',
-        format: 'letter'
+        format: [pdfWidth, pdfHeight]
       });
 
       try {
@@ -414,7 +428,7 @@ export default function PrintPage() {
           const pageElement = pageRefs.current[i];
           if (pageElement) {
             if (i > 0) {
-              doc.addPage();
+              doc.addPage([pdfWidth, pdfHeight], pdfWidth > pdfHeight ? 'landscape' : 'portrait');
             }
             const dataUrl = await toPng(pageElement, {
                 canvasWidth: layout.content.width,
@@ -429,7 +443,7 @@ export default function PrintPage() {
                 },
                 delay: 500, 
             });
-            doc.addImage(dataUrl, 'PNG', 0, 0, pageWidth, pageHeight, undefined, 'FAST');
+            doc.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
           }
         }
         
@@ -481,3 +495,5 @@ export default function PrintPage() {
     </div>
   );
 }
+
+    
