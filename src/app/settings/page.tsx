@@ -64,18 +64,22 @@ export default function SettingsPage() {
   const fetchAllSettings = React.useCallback(async () => {
     setLoading(true);
     try {
-       // Fetch from all three tables
-      const { data: settingsData } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
-      const { data: doctorData } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
-      const { data: clinicData } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
-      
-      // Combine the data, ensuring that an empty object is used if a table returns null
-      const combinedData = {
-        id: 1, // Ensure there's a base ID
-        ...(settingsData || {}),
-        ...(doctorData || {}),
-        ...(clinicData || {}),
-      };
+        const [
+          { data: settingsData },
+          { data: doctorData },
+          { data: clinicData }
+        ] = await Promise.all([
+          supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+          supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle(),
+          supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle()
+        ]);
+        
+        const combinedData: SettingsData = {
+            id: 1,
+            ...(settingsData || {}),
+            ...(doctorData || {}),
+            ...(clinicData || {}),
+        };
 
       setSettings(combinedData);
       setInitialSettings(combinedData);

@@ -326,13 +326,19 @@ export default function PrintPage() {
 
         if (prescriptionError) throw new Error(`Error al buscar la receta: ${prescriptionError.message}`);
         
-        // Fetch from all three tables
-        const { data: settingsData } = await supabase.from("settings").select("*").eq("id", 1).maybeSingle();
-        const { data: doctorData } = await supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle();
-        const { data: clinicData } = await supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle();
+        // Fetch from all three tables in parallel
+        const [
+          { data: settingsData },
+          { data: doctorData },
+          { data: clinicData }
+        ] = await Promise.all([
+          supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+          supabase.from("doctor_info").select("*").eq("id", 1).maybeSingle(),
+          supabase.from("clinic_info").select("*").eq("id", 1).maybeSingle()
+        ]);
         
         // Combine the data, ensuring that an empty object is used if a table returns null
-        const combinedSettings = {
+        const combinedSettings: SettingsData = {
           id: 1, // Ensure there's a base ID
           ...(settingsData || {}),
           ...(doctorData || {}),
@@ -350,7 +356,7 @@ export default function PrintPage() {
         
         const fullData = {
           prescription: prescriptionData as Prescription,
-          settings: combinedSettings as SettingsData,
+          settings: combinedSettings,
           layout: layoutData as Layout
         };
 
