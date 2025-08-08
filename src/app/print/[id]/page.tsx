@@ -104,53 +104,6 @@ const getDoctorTitle = (settings: SettingsData) => {
     }
 };
 
-const hexToHsl = (hex: string): { h: number, s: number, l: number } | null => {
-  if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return null;
-  const hexValue = hex.substring(1);
-  let r = 0, g = 0, b = 0;
-  
-  const shorthandRegex = /^([a-f\d])([a-f\d])([a-f\d])$/i;
-  const fullHex = hexValue.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
-  const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
-
-  if (result) {
-    r = parseInt(result[1], 16);
-    g = parseInt(result[2], 16);
-    b = parseInt(result[3], 16);
-  } else {
-    return null;
-  }
-  
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  let h = 0, s = 0, l = (max + min) / 2;
-
-  if (max !== min) {
-    const d = max - min;
-    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-    switch (max) {
-      case r: h = (g - b) / d + (g < b ? 6 : 0); break;
-      case g: h = (b - r) / d + 2; break;
-      case b: h = (r - g) / d + 4; break;
-    }
-    h /= 6;
-  }
-  return { h: h * 360, s: s * 100, l: l * 100 };
-};
-
-const adjustHslColor = (hex: string, lAdjust: number) => {
-    if (!hex) return 'black';
-    const hsl = hexToHsl(hex);
-    if (!hsl) return hex; // Return original hex if conversion fails
-    
-    // If the color is very light, darken it more to ensure visibility
-    const finalLAdjust = hsl.l > 85 ? -30 : lAdjust;
-    const newL = Math.max(0, Math.min(100, hsl.l + finalLAdjust));
-
-    return `hsl(${hsl.h}, ${hsl.s}%, ${newL}%)`;
-}
-
-
 export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, { 
     data: FullPrescriptionData, 
     items: PrescriptionItem[],
@@ -184,10 +137,8 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         tempDiv.innerHTML = html;
 
         const strongTags = tempDiv.getElementsByTagName('strong');
-        const adjustedColor = adjustHslColor(accentColor, -20);
-        
         for (let i = 0; i < strongTags.length; i++) {
-            strongTags[i].style.color = adjustedColor;
+            strongTags[i].style.color = accentColor;
         }
 
         return tempDiv.innerHTML;
@@ -229,9 +180,11 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
             case 'image':
                 const src = content as string;
                 if (!src) return null;
+                // Do not apply color filter to logo
+                const applyColorFilter = element.id !== 'logo';
                 return (
                     <div key={key} style={style}>
-                        <Image src={src} alt={element.id || 'image'} layout="fill" objectFit="contain" unoptimized />
+                        <Image src={src} alt={element.id || 'image'} layout="fill" objectFit="contain" unoptimized style={applyColorFilter ? {} : { filter: 'none'}} />
                     </div>
                 );
             
@@ -287,21 +240,36 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         overflow: 'hidden',
         color: 'black',
         margin: '0 auto',
-        backgroundImage: layout.background_url ? `url(${layout.background_url})` : 'none',
+    };
+
+    const backgroundStyle: React.CSSProperties = {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
         backgroundSize: 'cover',
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
-        filter: layout.background_url ? colorFilter : 'none',
+        zIndex: 0,
     };
+    
+    if (layout.background_url) {
+        backgroundStyle.backgroundImage = `url(${layout.background_url})`;
+        backgroundStyle.filter = colorFilter;
+    }
+
 
     const mainContentStyle: React.CSSProperties = {
         position: 'relative',
         height: '100%',
-        paddingBottom: layoutContent.mainContentPaddingBottom || '0px'
+        paddingBottom: layoutContent.mainContentPaddingBottom || '0px',
+        zIndex: 1,
     }
 
     return (
         <div ref={ref} style={pageStyle}>
+            <div style={backgroundStyle}></div>
            {layout.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${layout.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
             
             <div style={mainContentStyle}>
