@@ -28,6 +28,7 @@ interface LayoutAsset {
   name: string;
   preview_url: string;
   background_url?: string | null;
+  watermark_url?: string | null;
 }
 
 interface WatermarkAsset {
@@ -39,7 +40,6 @@ interface Settings {
   id: number;
   layout_id?: number | null;
   frame_color?: string | null;
-  watermark_url?: string | null;
 }
 
 const PREDEFINED_COLORS = [
@@ -97,9 +97,9 @@ export default function LayoutEditorPage() {
   const fetchAssetsAndSettings = async () => {
     setLoading(true);
     try {
-      const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url");
+      const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url, watermark_url");
       const watermarksPromise = fetchStorageAssets("generic_watermarks");
-      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, watermark_url").eq("id", 1).maybeSingle();
+      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color").eq("id", 1).maybeSingle();
 
       const [{ data: layoutsData, error: layoutsError }, watermarksData, { data: settingsData, error: settingsError }] = await Promise.all([
           layoutsPromise,
@@ -117,13 +117,20 @@ export default function LayoutEditorPage() {
       if (settingsData) {
         setSettings(settingsData);
         setSelectedLayoutId(settingsData.layout_id);
-        setSelectedWatermarkUrl(settingsData.watermark_url);
         if (settingsData.frame_color) {
             setSelectedFrameColor(settingsData.frame_color);
         }
       } else {
         setSettings({ id: 1 });
       }
+
+       if (settingsData && settingsData.layout_id) {
+            const currentLayout = layoutsData?.find(l => l.id === settingsData.layout_id);
+            if(currentLayout) {
+                setSelectedWatermarkUrl(currentLayout.watermark_url);
+            }
+        }
+
 
     } catch (error: any) {
       toast({
@@ -140,10 +147,9 @@ export default function LayoutEditorPage() {
     fetchAssetsAndSettings();
   }, []);
   
-  const handleSaveSetting = async (updates: Partial<Settings>) => {
+  const handleSaveSettings = async (updates: Partial<Settings>) => {
       if (isSaving) return;
       setIsSaving(true);
-      
       try {
         const { data, error } = await supabase
             .from('settings')
@@ -152,35 +158,57 @@ export default function LayoutEditorPage() {
             .single();
 
         if (error) throw error;
-        
         setSettings(data);
         toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
-
       } catch (error: any) {
          toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-         // Re-fetch to revert optimistic UI updates
-         await fetchAssetsAndSettings();
       } finally {
         setIsSaving(false);
       }
   };
 
+  const handleSaveLayout = async (layoutId: number, updates: Partial<LayoutAsset>) => {
+    if(isSaving) return;
+    setIsSaving(true);
+    try {
+        const { error } = await supabase.from('layouts').update(updates).eq('id', layoutId);
+        if (error) throw error;
+        // Also update local state to reflect change
+        setLayouts(prev => prev.map(l => l.id === layoutId ? {...l, ...updates} : l));
+        toast({ title: "Guardado", description: "La marca de agua se ha actualizado." });
+    } catch(error: any) {
+        toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+    } finally {
+        setIsSaving(false);
+    }
+  }
+
+
   const onSelectLayout = (layout: LayoutAsset | null) => {
     const layoutId = layout ? layout.id : null;
     setSelectedLayoutId(layoutId);
-    handleSaveSetting({ layout_id: layoutId, frame_color: layoutId ? selectedFrameColor : null });
+    
+    // Update watermark selection based on new layout
+    const newWatermarkUrl = layout ? layout.watermark_url : null;
+    setSelectedWatermarkUrl(newWatermarkUrl);
+
+    handleSaveSettings({ layout_id: layoutId, frame_color: layoutId ? selectedFrameColor : null });
   };
 
   const onSelectWatermark = (watermark: WatermarkAsset | null) => {
+    if (!selectedLayoutId) {
+        toast({ title: "Atención", description: "Primero debe seleccionar una plantilla.", variant: "destructive"});
+        return;
+    };
     const watermarkUrl = watermark ? watermark.url : null;
     setSelectedWatermarkUrl(watermarkUrl);
-    handleSaveSetting({ watermark_url: watermarkUrl });
+    handleSaveLayout(selectedLayoutId, { watermark_url: watermarkUrl });
   };
   
   const handleColorChange = (newColor: string) => {
     setSelectedFrameColor(newColor);
     if(selectedLayoutId){
-        handleSaveSetting({ frame_color: newColor });
+        handleSaveSettings({ frame_color: newColor });
     }
   };
   
@@ -296,14 +324,14 @@ export default function LayoutEditorPage() {
                 <div className="flex justify-between items-start">
                     <div>
                         <CardTitle>Marcas de Agua</CardTitle>
-                        <CardDescription>Elige una marca de agua para aplicar a tus recetas. Se mostrará con opacidad.</CardDescription>
+                        <CardDescription>Elige una marca de agua para la plantilla seleccionada. Se mostrará con opacidad.</CardDescription>
                     </div>
                      {selectedWatermarkUrl && (
                         <Button 
                             variant="ghost" 
                             size="sm" 
                             onClick={() => onSelectWatermark(null)}
-                            disabled={isSaving}
+                            disabled={isSaving || !selectedLayoutId}
                         >
                             <XCircle className="mr-2 h-4 w-4"/>
                             Quitar Selección
@@ -332,7 +360,8 @@ export default function LayoutEditorPage() {
                                         className={cn(
                                             "relative border-4 rounded-lg cursor-pointer transition-all duration-200 group overflow-hidden bg-slate-100",
                                             'aspect-video',
-                                            isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50"
+                                            isSelected ? "border-primary shadow-lg" : "border-transparent hover:border-primary/50",
+                                            !selectedLayoutId && "opacity-50 cursor-not-allowed"
                                         )}
                                         onClick={() => onSelectWatermark(watermark)}
                                     >

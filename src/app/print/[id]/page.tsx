@@ -35,7 +35,6 @@ export interface SettingsData {
   signature_url?: string;
   layout_id?: number;
   frame_color?: string;
-  watermark_url?: string;
 }
 
 
@@ -67,6 +66,7 @@ export interface Layout {
     name: string;
     content: any; // The JSON content of the layout
     background_url?: string;
+    watermark_url?: string | null;
 }
 
 export interface FullPrescriptionData {
@@ -272,7 +272,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     return (
         <div ref={ref} style={pageStyle}>
             <div style={backgroundStyle}></div>
-           {settings.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${settings.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
+           {layout.watermark_url && <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundImage: `url(${layout.watermark_url})`, backgroundRepeat: 'no-repeat', backgroundPosition: 'center', backgroundSize: 'contain', opacity: 0.1, zIndex: 0}}></div>}
             
             <div style={mainContentStyle}>
                  {(layoutContent.elements || []).map(renderElement)}
@@ -319,7 +319,7 @@ export default function PrintPage() {
         
         const { data: settingsData, error: settingsError } = await supabase
             .from("settings")
-            .select("id, layout_id, frame_color, signature_url, logo_url, watermark_url")
+            .select("id, layout_id, frame_color, signature_url, logo_url")
             .eq("id", 1)
             .maybeSingle();
         if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);

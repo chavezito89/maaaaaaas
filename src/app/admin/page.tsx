@@ -50,6 +50,7 @@ interface Layout {
     preview_url: string; 
     background_url?: string | null;
     content: any;
+    watermark_url?: string | null;
 }
 
 interface StorageFile {
