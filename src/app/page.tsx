@@ -4,7 +4,7 @@ import * as React from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useFieldArray, useForm } from "react-hook-form";
 import { z } from "zod";
-import { PlusCircle, UserSearch, X, Search } from "lucide-react";
+import { PlusCircle, UserSearch, X, Search, Stethoscope } from "lucide-react";
 import { useRouter } from 'next/navigation';
 
 
@@ -38,7 +38,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/lib/supabase";
 import { Combobox } from "@/components/ui/combobox";
-import { DynamicLayoutRenderer, type FullPrescriptionData, type Layout, type SettingsData, type PrescriptionItem } from "./print/[id]/page";
+import { Separator } from "@/components/ui/separator";
 
 
 const prescriptionFormSchema = z.object({
@@ -475,8 +475,8 @@ export default function Home() {
           </CardHeader>
           <CardContent>
             <ScrollArea className="h-[75vh] w-full">
-              <div className="scale-[.5] origin-top">
-                <PreviewWatcher form={form} />
+              <div className="p-4 border rounded-md bg-white text-black">
+                <SimplePreview form={form} />
               </div>
             </ScrollArea>
           </CardContent>
@@ -486,98 +486,64 @@ export default function Home() {
   );
 }
 
-
-function PreviewWatcher({ form }: { form: any }) {
-  const formValues = form.watch();
-  const [previewData, setPreviewData] = React.useState<FullPrescriptionData | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    const fetchAndBuildPreviewData = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const { data: settingsData, error: settingsError } = await supabase
-            .from("settings")
-            .select("id, layout_id, frame_color, signature_url, logo_url")
-            .eq("id", 1)
-            .maybeSingle();
-
-        if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
-
-        const { data: doctorData, error: doctorError } = await supabase
-            .from("doctor_info")
-            .select("doctor_name, professional_id, specialty, doctor_gender")
-            .eq("id", 1)
-            .maybeSingle();
-        if (doctorError) throw new Error(`Error en doctor_info: ${doctorError.message}`);
-
-        const { data: clinicData, error: clinicError } = await supabase
-            .from("clinic_info")
-            .select("clinic_name, address, phone, email")
-            .eq("id", 1)
-            .maybeSingle();
-        if (clinicError) throw new Error(`Error en clinic_info: ${clinicError.message}`);
-
-        const combinedSettings: SettingsData = {
-            id: settingsData?.id || 1,
-            ...(settingsData || {}),
-            ...(doctorData || {}),
-            ...(clinicData || {}),
-        };
-        
-        const layoutId = combinedSettings.layout_id || 1; 
-        const { data: layoutData, error: layoutError } = await supabase
-          .from('layouts')
-          .select('*')
-          .eq('id', layoutId)
-          .single();
-
-        if (layoutError) throw new Error(`Error al buscar el layout: ${layoutError.message}`);
-
-        const constructedPrescription = {
-          id: 0,
-          created_at: new Date().toISOString(),
-          patient_details: formValues.patient,
-          prescription_items: formValues.medications.map((med: any) => ({ medication_details: med }))
-        };
-
-        setPreviewData({
-          prescription: constructedPrescription,
-          settings: combinedSettings,
-          layout: layoutData as Layout,
-        });
-
-      } catch (err: any) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAndBuildPreviewData();
-  }, [formValues]);
-
-
-  if (loading) {
-    return <div className="flex items-center justify-center h-[1056px]">Cargando vista previa...</div>;
-  }
-
-  if (error) {
-    return <div className="flex items-center justify-center text-red-500 h-[1056px]">Error: {error}</div>;
-  }
-  
-  if (!previewData || !previewData.layout) {
-    return <div className="flex items-center justify-center h-[1056px]">No se puede mostrar la vista previa.</div>;
-  }
+function SimplePreview({ form }: { form: any }) {
+  const formValues = form.watch() as PrescriptionFormValues;
 
   return (
-      <DynamicLayoutRenderer 
-        data={previewData}
-        items={previewData.prescription.prescription_items as PrescriptionItem[]}
-        pageNumber={1}
-        totalPages={1}
-      />
+    <div className="aspect-[816/1056] p-10 font-sans text-sm">
+      <header className="flex justify-between items-start mb-8">
+        <div className="flex items-center gap-2">
+          <Stethoscope className="h-10 w-10 text-primary"/>
+          <h2 className="text-xl font-bold">Receta Médica</h2>
+        </div>
+        <div className="text-right">
+          <p className="font-bold">Folio: RX-____</p>
+          <p>Fecha: {new Date().toLocaleDateString('es-MX')}</p>
+        </div>
+      </header>
+
+      <Separator className="my-6 bg-gray-300"/>
+
+      <div>
+        <h3 className="font-bold mb-2">Paciente</h3>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-gray-700">
+          <p><span className="font-semibold text-black">Nombre:</span> {formValues.patient.name || '...'}</p>
+          <p><span className="font-semibold text-black">Edad:</span> {formValues.patient.age || '...'} años</p>
+          <p><span className="font-semibold text-black">Peso:</span> {formValues.patient.weight || '...'} kg</p>
+          <p><span className="font-semibold text-black">Sexo:</span> {formValues.patient.sex || '...'}</p>
+        </div>
+      </div>
+
+      <Separator className="my-6 bg-gray-300"/>
+
+      <div>
+        <h3 className="font-bold mb-4 flex items-center gap-2"><Stethoscope className="h-4 w-4"/> Rx.</h3>
+        <div className="space-y-4">
+          {formValues.medications?.map((med, index) => (
+            <div key={index} className="pl-4 border-l-2 border-primary">
+              <p className="font-bold text-base">
+                {index + 1}. {med.name || '(Nombre del medicamento)'} {med.commercialName ? `(${med.commercialName})` : ''} - {med.dosage || '(Dosis)'}
+              </p>
+              <div className="text-gray-600 mt-1 grid grid-cols-3 gap-x-4">
+                <span><span className="font-semibold">Vía:</span> {med.route || '...'}</span>
+                <span><span className="font-semibold">Frecuencia:</span> {med.frequency || '...'}</span>
+                <span><span className="font-semibold">Duración:</span> {med.duration || '...'}</span>
+              </div>
+              {med.indications && (
+                <p className="text-gray-600 mt-2"><span className="font-semibold">Indicaciones:</span> {med.indications}</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <footer className="absolute bottom-10 left-10 right-10">
+        <div className="text-center">
+            <div className="w-64 h-20 mx-auto"><!-- Espacio para firma --></div>
+            <div className="border-t border-black w-64 mx-auto mt-2"></div>
+            <p className="mt-2 font-bold">Nombre del Doctor</p>
+        </div>
+      </footer>
+    </div>
   );
 }
