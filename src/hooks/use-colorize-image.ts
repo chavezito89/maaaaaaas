@@ -1,16 +1,22 @@
 import { useMemo } from 'react';
+import { BASE_FRAME_COLOR } from '@/lib/constants';
 
 // Helper function to convert hex to HSL
-const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
+const hexToHsl = (hex: string): { h: number, s: number, l: number } | null => {
+  if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return null;
+  const hexValue = hex.substring(1);
   let r = 0, g = 0, b = 0;
-  if (hex.length === 4) {
-    r = parseInt(hex[1] + hex[1], 16);
-    g = parseInt(hex[2] + hex[2], 16);
-    b = parseInt(hex[3] + hex[3], 16);
-  } else if (hex.length === 7) {
-    r = parseInt(hex[1] + hex[2], 16);
-    g = parseInt(hex[3] + hex[4], 16);
-    b = parseInt(hex[5] + hex[6], 16);
+  
+  const shorthandRegex = /^([a-f\d])([a-f\d])([a-f\d])$/i;
+  const fullHex = hexValue.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+  const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+
+  if (result) {
+    r = parseInt(result[1], 16);
+    g = parseInt(result[2], 16);
+    b = parseInt(result[3], 16);
+  } else {
+    return null;
   }
   
   r /= 255;
@@ -34,15 +40,19 @@ const hexToHsl = (hex: string): { h: number, s: number, l: number } => {
   return { h: h * 360, s: s * 100, l: l * 100 };
 };
 
-export function useColorizeImage(targetColorHex: string, baseColorHex: string): string {
+export function useColorizeImage(targetColorHex: string, baseColorHex: string = BASE_FRAME_COLOR): string {
   const filterValue = useMemo(() => {
-    if (!targetColorHex || !baseColorHex) {
+    if (!targetColorHex) {
       return 'none';
     }
 
     const baseHsl = hexToHsl(baseColorHex);
     const targetHsl = hexToHsl(targetColorHex);
     
+    if (!baseHsl || !targetHsl) {
+        return 'none';
+    }
+
     const hueDiff = targetHsl.h - baseHsl.h;
 
     // This is the most effective filter for re-coloring a base image of a specific hue.

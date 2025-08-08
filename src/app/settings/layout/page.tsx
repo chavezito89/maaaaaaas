@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useColorizeImage } from "@/hooks/use-colorize-image";
+import { BASE_FRAME_COLOR } from "@/lib/constants";
 
 
 import {
@@ -47,7 +48,6 @@ const PREDEFINED_COLORS = [
   "#f1c40f", // Yellow
 ];
 
-const BASE_FRAME_COLOR = "#0da9f7";
 
 export default function LayoutEditorPage() {
   const { toast } = useToast();
@@ -259,5 +259,3 @@ export default function LayoutEditorPage() {
     </div>
   );
 }
-
-    

@@ -15,11 +15,11 @@ import { supabase } from '@/lib/supabase';
 import { Button } from '@/components/ui/button';
 import { Printer } from 'lucide-react';
 import { useColorizeImage } from '@/hooks/use-colorize-image';
+import { BASE_FRAME_COLOR } from '@/lib/constants';
 
 // =================================================================
 // TYPE DEFINITIONS
 // =================================================================
-const BASE_FRAME_COLOR = "#0da9f7";
 
 export interface SettingsData {
   id: number;
@@ -105,11 +105,14 @@ const getDoctorTitle = (settings: SettingsData) => {
 };
 
 const hexToHsl = (hex: string): { h: number, s: number, l: number } | null => {
-  if (!hex || typeof hex !== 'string') return null;
+  if (!hex || typeof hex !== 'string' || !hex.startsWith('#')) return null;
+  const hexValue = hex.substring(1);
   let r = 0, g = 0, b = 0;
-  const shorthandRegex = /^#?([a-f\d])([a-f\d])([a-f\d])$/i;
-  hex = hex.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
-  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  
+  const shorthandRegex = /^([a-f\d])([a-f\d])([a-f\d])$/i;
+  const fullHex = hexValue.replace(shorthandRegex, (m, r, g, b) => r + r + g + g + b + b);
+  const result = /^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(fullHex);
+
   if (result) {
     r = parseInt(result[1], 16);
     g = parseInt(result[2], 16);
@@ -138,8 +141,12 @@ const hexToHsl = (hex: string): { h: number, s: number, l: number } | null => {
 const adjustHslColor = (hex: string, lAdjust: number) => {
     if (!hex) return 'black';
     const hsl = hexToHsl(hex);
-    if (!hsl) return 'black';
-    const newL = Math.max(0, Math.min(100, hsl.l + lAdjust));
+    if (!hsl) return hex; // Return original hex if conversion fails
+    
+    // If the color is very light, darken it more to ensure visibility
+    const finalLAdjust = hsl.l > 85 ? -30 : lAdjust;
+    const newL = Math.max(0, Math.min(100, hsl.l + finalLAdjust));
+
     return `hsl(${hsl.h}, ${hsl.s}%, ${newL}%)`;
 }
 
@@ -177,7 +184,8 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         tempDiv.innerHTML = html;
 
         const strongTags = tempDiv.getElementsByTagName('strong');
-        const adjustedColor = adjustHslColor(accentColor, -15);
+        const adjustedColor = adjustHslColor(accentColor, -20);
+        
         for (let i = 0; i < strongTags.length; i++) {
             strongTags[i].style.color = adjustedColor;
         }
