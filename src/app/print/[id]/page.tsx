@@ -132,15 +132,30 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         return Handlebars.compile(templateString, { noEscape: true });
     }, []);
 
-    const processAndStyleHtml = (html: string) => {
+    const processAndStyleHtml = (html: string, elementId?: string) => {
         if (typeof document === 'undefined') return html; 
         
         const tempDiv = document.createElement('div');
         tempDiv.innerHTML = html;
 
+        const applyColor = (el: HTMLElement) => {
+            el.style.color = accentColor;
+             // Apply color to nested SVGs
+            const svgs = el.getElementsByTagName('svg');
+            for (let j = 0; j < svgs.length; j++) {
+                svgs[j].style.fill = accentColor;
+            }
+        };
+
         const strongTags = tempDiv.getElementsByTagName('strong');
         for (let i = 0; i < strongTags.length; i++) {
-            strongTags[i].style.color = accentColor;
+           applyColor(strongTags[i]);
+        }
+        
+        // Specific elements to colorize fully
+        const elementsToColorize = ['signature_name', 'footer_contact_info'];
+        if (elementId && elementsToColorize.includes(elementId)) {
+            applyColor(tempDiv);
         }
 
         return tempDiv.innerHTML;
@@ -156,7 +171,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         if (element.data) {
             try {
                 const rawHtml = getTemplate(element.data)(renderContext);
-                const styledHtml = processAndStyleHtml(rawHtml);
+                const styledHtml = processAndStyleHtml(rawHtml, element.id);
                 content = styledHtml;
             } catch (e) {
                 console.error("Error rendering template:", e);
