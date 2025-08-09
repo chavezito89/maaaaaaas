@@ -8,16 +8,15 @@
   "mainContentPaddingBottom": "150px",
   "elements": [
     {
-      "id": "clinic_info_top_left",
-      "type": "text",
-      "data": "<strong>{{settings.clinic_name}}</strong><br>{{settings.address}}",
+      "id": "logo",
+      "type": "image",
+      "data": "{{settings.logo_url}}",
       "style": {
         "position": "absolute",
         "top": "45px",
         "left": "60px",
-        "fontSize": "16px",
-        "textAlign": "left",
-        "lineHeight": "1.5"
+        "width": "120px",
+        "height": "48px"
       }
     },
     {
@@ -116,7 +115,7 @@
         "position": "absolute",
         "left": "50%",
         "transform": "translateX(-50%)",
-        "bottom": "120px",
+        "bottom": "140px",
         "width": "180px",
         "height": "70px"
       }
@@ -127,7 +126,7 @@
       "style": {
         "position": "absolute",
         "left": "calc(50% - 125px)",
-        "bottom": "115px",
+        "bottom": "135px",
         "width": "250px",
         "height": "1px",
         "backgroundColor": "#383838"
@@ -141,9 +140,23 @@
         "position": "absolute",
         "left": "50%",
         "transform": "translateX(-50%)",
-        "bottom": "95px",
+        "bottom": "115px",
         "fontSize": "14px",
         "textAlign": "center"
+      }
+    },
+     {
+      "id": "clinic_info_footer",
+      "type": "text",
+      "data": "<strong>{{settings.clinic_name}}</strong> &bull; {{settings.address}}",
+      "style": {
+        "position": "absolute",
+        "bottom": "65px",
+        "left": "60px",
+        "right": "60px",
+        "fontSize": "13px",
+        "textAlign": "center",
+        "color": "#555"
       }
     },
     {
