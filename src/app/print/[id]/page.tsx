@@ -35,6 +35,8 @@ export interface SettingsData {
   signature_url?: string;
   layout_id?: number;
   frame_color?: string;
+  frame_opacity?: number;
+  watermark_opacity?: number;
 }
 
 
@@ -259,6 +261,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
     if (layout.background_url) {
         backgroundStyle.backgroundImage = `url(${layout.background_url})`;
         backgroundStyle.filter = colorFilter;
+        backgroundStyle.opacity = settings.frame_opacity ?? 1;
     }
 
     const watermarkStyle: React.CSSProperties = {
@@ -271,7 +274,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundRepeat: 'no-repeat',
         backgroundPosition: 'center',
         backgroundSize: 'contain',
-        opacity: 0.1,
+        opacity: settings.watermark_opacity ?? 0.1,
         zIndex: 0,
         filter: colorFilter,
     }
@@ -334,7 +337,7 @@ export default function PrintPage() {
         
         const { data: settingsData, error: settingsError } = await supabase
             .from("settings")
-            .select("id, layout_id, frame_color, signature_url, logo_url")
+            .select("id, layout_id, frame_color, signature_url, logo_url, frame_opacity, watermark_opacity")
             .eq("id", 1)
             .maybeSingle();
         if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);

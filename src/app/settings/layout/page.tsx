@@ -1,9 +1,10 @@
 
+
 "use client";
 
 import * as React from "react";
 import Image from "next/image";
-import { CheckCircle, XCircle, Palette, Check, Droplet } from "lucide-react";
+import { CheckCircle, XCircle, Palette, Check, Droplet, Percent } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { Slider } from "@/components/ui/slider";
 
 interface LayoutAsset {
   id: number;
@@ -40,6 +42,8 @@ interface Settings {
   id: number;
   layout_id?: number | null;
   frame_color?: string | null;
+  frame_opacity?: number | null;
+  watermark_opacity?: number | null;
 }
 
 const PREDEFINED_COLORS = [
@@ -65,11 +69,14 @@ export default function LayoutEditorPage() {
   const [selectedLayoutId, setSelectedLayoutId] = React.useState<number | null>(null);
   const [selectedFrameColor, setSelectedFrameColor] = React.useState<string>(PREDEFINED_COLORS[0]);
   const [selectedWatermarkUrl, setSelectedWatermarkUrl] = React.useState<string | null>(null);
+  const [frameOpacity, setFrameOpacity] = React.useState(1);
+  const [watermarkOpacity, setWatermarkOpacity] = React.useState(0.1);
   
   const [loading, setLoading] = React.useState(true);
   const [isSaving, setIsSaving] = React.useState(false);
 
   const colorFilter = useColorizeImage(selectedFrameColor, BASE_FRAME_COLOR);
+  const debounceTimer = React.useRef<NodeJS.Timeout | null>(null);
   
   const fetchStorageAssets = async (folder: 'generic_watermarks') => {
       const { data: fileList, error } = await supabase.storage.from('generic_assets').list(folder, {
@@ -99,7 +106,7 @@ export default function LayoutEditorPage() {
     try {
       const layoutsPromise = supabase.from("layouts").select("id, name, preview_url, background_url, watermark_url");
       const watermarksPromise = fetchStorageAssets("generic_watermarks");
-      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color").eq("id", 1).maybeSingle();
+      const settingsPromise = supabase.from("settings").select("id, layout_id, frame_color, frame_opacity, watermark_opacity").eq("id", 1).maybeSingle();
 
       const [{ data: layoutsData, error: layoutsError }, watermarksData, { data: settingsData, error: settingsError }] = await Promise.all([
           layoutsPromise,
@@ -117,9 +124,9 @@ export default function LayoutEditorPage() {
       if (settingsData) {
         setSettings(settingsData);
         setSelectedLayoutId(settingsData.layout_id);
-        if (settingsData.frame_color) {
-            setSelectedFrameColor(settingsData.frame_color);
-        }
+        if (settingsData.frame_color) setSelectedFrameColor(settingsData.frame_color);
+        if (settingsData.frame_opacity !== null) setFrameOpacity(settingsData.frame_opacity);
+        if (settingsData.watermark_opacity !== null) setWatermarkOpacity(settingsData.watermark_opacity);
       } else {
         setSettings({ id: 1 });
       }
@@ -145,27 +152,35 @@ export default function LayoutEditorPage() {
 
   React.useEffect(() => {
     fetchAssetsAndSettings();
+     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   
-  const handleSaveSettings = async (updates: Partial<Settings>) => {
+  const handleSaveSettings = React.useCallback(async (updates: Partial<Settings>) => {
       if (isSaving) return;
       setIsSaving(true);
-      try {
-        const { data, error } = await supabase
-            .from('settings')
-            .upsert({ id: 1, ...(settings || {}), ...updates }, { onConflict: 'id' })
-            .select()
-            .single();
-
-        if (error) throw error;
-        setSettings(data);
-        toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
-      } catch (error: any) {
-         toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
-      } finally {
-        setIsSaving(false);
+      
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
       }
-  };
+
+      debounceTimer.current = setTimeout(async () => {
+        try {
+            const { data, error } = await supabase
+                .from('settings')
+                .upsert({ id: 1, ...(settings || {}), ...updates }, { onConflict: 'id' })
+                .select()
+                .single();
+
+            if (error) throw error;
+            setSettings(data);
+            toast({ title: "Guardado", description: "Tu selección se ha actualizado." });
+        } catch (error: any) {
+            toast({ title: "Error al guardar", description: `No se pudo guardar: ${error.message}`, variant: "destructive" });
+        } finally {
+            setIsSaving(false);
+        }
+    }, 500); // Debounce time
+  }, [isSaving, settings, toast]);
 
   const handleSaveLayout = async (layoutId: number, updates: Partial<LayoutAsset>) => {
     if(isSaving) return;
@@ -188,7 +203,6 @@ export default function LayoutEditorPage() {
     const layoutId = layout ? layout.id : null;
     setSelectedLayoutId(layoutId);
     
-    // Update watermark selection based on new layout
     const newWatermarkUrl = layout ? layout.watermark_url : null;
     setSelectedWatermarkUrl(newWatermarkUrl);
 
@@ -212,6 +226,18 @@ export default function LayoutEditorPage() {
     }
   };
   
+  const handleFrameOpacityChange = (value: number[]) => {
+      const newOpacity = value[0];
+      setFrameOpacity(newOpacity);
+      handleSaveSettings({ frame_opacity: newOpacity });
+  };
+  
+  const handleWatermarkOpacityChange = (value: number[]) => {
+      const newOpacity = value[0];
+      setWatermarkOpacity(newOpacity);
+      handleSaveSettings({ watermark_opacity: newOpacity });
+  };
+
   const renderLayoutGrid = () => {
     return (
         <Card>
@@ -268,7 +294,7 @@ export default function LayoutEditorPage() {
                                             height={258}
                                             className="object-cover w-full h-full"
                                             unoptimized
-                                            style={(isSelected && hasFrame) ? { filter: colorFilter } : {}}
+                                            style={(isSelected && hasFrame) ? { filter: colorFilter, opacity: frameOpacity } : {}}
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
@@ -280,30 +306,49 @@ export default function LayoutEditorPage() {
                                         </div>
                                     </div>
                                     {isSelected && hasFrame && (
-                                      <div className="p-2 border rounded-md bg-muted/50">
-                                          <div className="flex items-center gap-2 mb-2">
-                                              <Palette className="h-4 w-4 text-muted-foreground" />
-                                              <Label className="text-sm">Color del Marco</Label>
+                                      <div className="p-2 border rounded-md bg-muted/50 space-y-3">
+                                          <div>
+                                              <div className="flex items-center gap-2 mb-2">
+                                                  <Palette className="h-4 w-4 text-muted-foreground" />
+                                                  <Label className="text-sm">Color del Marco</Label>
+                                              </div>
+                                              <div className="grid grid-cols-5 gap-2">
+                                                  {PREDEFINED_COLORS.map(color => {
+                                                      const isColorSelected = selectedFrameColor === color;
+                                                      return (
+                                                          <button
+                                                              key={color}
+                                                              type="button"
+                                                              aria-label={`Color ${color}`}
+                                                              className={cn(
+                                                                  "w-full aspect-square rounded-md border-2 transition-all flex items-center justify-center",
+                                                                  isColorSelected ? "border-primary ring-2 ring-primary/50" : "border-gray-200"
+                                                              )}
+                                                              style={{ backgroundColor: color }}
+                                                              onClick={() => handleColorChange(color)}
+                                                          >
+                                                              {isColorSelected && <Check className="h-4 w-4 text-white mix-blend-difference" />}
+                                                          </button>
+                                                      )
+                                                  })}
+                                              </div>
                                           </div>
-                                          <div className="grid grid-cols-5 gap-2">
-                                              {PREDEFINED_COLORS.map(color => {
-                                                  const isColorSelected = selectedFrameColor === color;
-                                                  return (
-                                                      <button
-                                                          key={color}
-                                                          type="button"
-                                                          aria-label={`Color ${color}`}
-                                                          className={cn(
-                                                              "w-full aspect-square rounded-md border-2 transition-all flex items-center justify-center",
-                                                              isColorSelected ? "border-primary ring-2 ring-primary/50" : "border-gray-200"
-                                                          )}
-                                                          style={{ backgroundColor: color }}
-                                                          onClick={() => handleColorChange(color)}
-                                                      >
-                                                          {isColorSelected && <Check className="h-4 w-4 text-white mix-blend-difference" />}
-                                                      </button>
-                                                  )
-                                              })}
+                                          <div>
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <div className="flex items-center gap-2">
+                                                        <Percent className="h-4 w-4 text-muted-foreground" />
+                                                        <Label htmlFor="frame-opacity-slider" className="text-sm">Opacidad del Marco</Label>
+                                                    </div>
+                                                    <span className="text-xs font-mono text-muted-foreground">{(frameOpacity * 100).toFixed(0)}%</span>
+                                                </div>
+                                                <Slider
+                                                  id="frame-opacity-slider"
+                                                  min={0}
+                                                  max={1}
+                                                  step={0.05}
+                                                  value={[frameOpacity]}
+                                                  onValueChange={handleFrameOpacityChange}
+                                                />
                                           </div>
                                       </div>
                                     )}
@@ -372,6 +417,7 @@ export default function LayoutEditorPage() {
                                             height={112}
                                             className="object-contain w-full h-full p-2"
                                             unoptimized
+                                            style={ isSelected ? { opacity: watermarkOpacity, filter: colorFilter } : {}}
                                         />
                                         {isSelected && (
                                             <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
@@ -382,6 +428,27 @@ export default function LayoutEditorPage() {
                                             {watermark.name}
                                         </div>
                                     </div>
+                                    {isSelected && selectedLayoutId && (
+                                        <div className="p-2 border rounded-md bg-muted/50 space-y-3">
+                                            <div>
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <div className="flex items-center gap-2">
+                                                        <Percent className="h-4 w-4 text-muted-foreground" />
+                                                        <Label htmlFor="watermark-opacity-slider" className="text-sm">Opacidad Marca de Agua</Label>
+                                                    </div>
+                                                    <span className="text-xs font-mono text-muted-foreground">{(watermarkOpacity * 100).toFixed(0)}%</span>
+                                                </div>
+                                                <Slider
+                                                  id="watermark-opacity-slider"
+                                                  min={0}
+                                                  max={1}
+                                                  step={0.05}
+                                                  value={[watermarkOpacity]}
+                                                  onValueChange={handleWatermarkOpacityChange}
+                                                />
+                                          </div>
+                                        </div>
+                                    )}
                                 </div>
                             )
                         })}

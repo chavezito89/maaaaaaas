@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import * as React from "react";
@@ -42,6 +43,8 @@ interface SettingsData {
   logo_url?: string;
   signature_url?: string;
   layout_id?: number;
+  frame_opacity?: number;
+  watermark_opacity?: number;
 }
 
 
@@ -65,7 +68,7 @@ export default function SettingsPage() {
     try {
         const { data: settingsData, error: settingsError } = await supabase
             .from("settings")
-            .select("id, layout_id, frame_color, signature_url, logo_url")
+            .select("id, layout_id, frame_color, signature_url, logo_url, frame_opacity, watermark_opacity")
             .eq("id", 1)
             .maybeSingle();
         if (settingsError) throw new Error(`Error en settings: ${settingsError.message}`);
