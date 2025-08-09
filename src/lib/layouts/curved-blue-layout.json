@@ -8,15 +8,28 @@
   "mainContentPaddingBottom": "150px",
   "elements": [
     {
+      "id": "clinic_info_top_left",
+      "type": "text",
+      "data": "<strong>{{settings.clinic_name}}</strong><br>{{settings.address}}",
+      "style": {
+        "position": "absolute",
+        "top": "45px",
+        "left": "60px",
+        "fontSize": "15px",
+        "textAlign": "left",
+        "lineHeight": "1.5"
+      }
+    },
+    {
       "id": "doctor_name_main",
       "type": "text",
       "data": "<strong>{{settings.doctor_title}} {{settings.doctor_name}}</strong>",
       "style": {
         "position": "absolute",
         "top": "35px",
-        "left": "60px",
+        "right": "60px",
         "fontSize": "22px",
-        "textAlign": "left"
+        "textAlign": "right"
       }
     },
     {
@@ -26,24 +39,11 @@
       "style": {
         "position": "absolute",
         "top": "65px",
-        "left": "60px",
+        "right": "60px",
         "fontSize": "14px",
         "color": "#555",
-        "textAlign": "left",
-        "lineHeight": "1.4"
-      }
-    },
-     {
-      "id": "clinic_info_top_right",
-      "type": "text",
-      "data": "<strong>{{settings.clinic_name}}</strong><br>{{settings.address}}",
-      "style": {
-        "position": "absolute",
-        "top": "45px",
-        "right": "60px",
-        "fontSize": "15px",
         "textAlign": "right",
-        "lineHeight": "1.5"
+        "lineHeight": "1.4"
       }
     },
     {
@@ -116,7 +116,7 @@
         "position": "absolute",
         "left": "50%",
         "transform": "translateX(-50%)",
-        "bottom": "100px",
+        "bottom": "120px",
         "width": "180px",
         "height": "70px"
       }
@@ -127,7 +127,7 @@
       "style": {
         "position": "absolute",
         "left": "calc(50% - 125px)",
-        "bottom": "95px",
+        "bottom": "115px",
         "width": "250px",
         "height": "1px",
         "backgroundColor": "#383838"
@@ -141,7 +141,7 @@
         "position": "absolute",
         "left": "50%",
         "transform": "translateX(-50%)",
-        "bottom": "75px",
+        "bottom": "95px",
         "fontSize": "14px",
         "textAlign": "center"
       }
