@@ -273,7 +273,7 @@ export const DynamicLayoutRenderer = React.forwardRef<HTMLDivElement, {
         backgroundImage: `url(${layout.watermark_url})`,
         backgroundRepeat: 'no-repeat',
         backgroundPosition: 'center',
-        backgroundSize: 'contain',
+        backgroundSize: '50%',
         opacity: settings.watermark_opacity ?? 0.1,
         zIndex: 0,
         filter: colorFilter,
